@@ -1,85 +1,229 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <div class="app">
+    <!-- ==================================================
+    HEADER
+    =================================================== -->
+    <header class="app-header">
+      <div class="app-header-inner">
+        <!-- 로고 -->
+        <RouterLink to="/weather" class="brand">
+          <span class="brand-icon">☀️</span>
+          <span class="brand-text">Weather</span>
+        </RouterLink>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+        <!-- 네비게이션 -->
+        <nav class="navigation">
+          <RouterLink to="/weather" class="nav-link">
+            날씨 대시보드
+          </RouterLink>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header>
+          <RouterLink to="/weather/about" class="nav-link">
+            서비스 소개
+          </RouterLink>
+        </nav>
+      </div>
+    </header>
 
-  <RouterView />
+    <!-- ==================================================
+    ROUTER VIEW
+    =================================================== -->
+    <main class="app-content">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
+/* ============================================================
+GLOBAL
+============================================================ */
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
+:global(html) {
   width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+  margin: 0;
+  padding: 0;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+:global(body) {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: #f4f7fb;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+:global(#app) {
+  width: 100%;
+  max-width: none !important;
+  min-height: 100vh;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+/* ============================================================
+APP
+============================================================ */
+
+.app {
+  width: 100%;
+  min-height: 100vh;
+
+  background:
+    radial-gradient(circle at 5% 0%,
+      rgba(92, 124, 250, 0.12),
+      transparent 30%),
+    radial-gradient(circle at 100% 0%,
+      rgba(102, 217, 232, 0.12),
+      transparent 30%),
+    #f4f7fb;
+
+  color: #202b3d;
+
+  font-family:
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 
-nav a:first-of-type {
-  border: 0;
+/* ============================================================
+HEADER
+============================================================ */
+
+.app-header {
+  width: 100%;
+
+  background: rgba(255, 255, 255, 0.96);
+
+  border-bottom: 1px solid #e3e8ef;
+
+  box-shadow:
+    0 4px 18px rgba(40, 55, 80, 0.035);
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
+.app-header-inner {
+  width: min(1680px, calc(100vw - 84px));
+  min-height: 82px;
+
+  margin: 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 30px;
+}
+
+/* ============================================================
+BRAND
+============================================================ */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: #263249;
+
+  text-decoration: none;
+}
+
+.brand-icon {
+  font-size: 21px;
+}
+
+.brand-text {
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.6px;
+}
+
+/* ============================================================
+NAVIGATION
+============================================================ */
+
+.navigation {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 46px;
+
+  padding: 0 18px;
+
+  color: #8490a2;
+
+  border-radius: 12px;
+
+  text-decoration: none;
+
+  font-size: 13px;
+  font-weight: 750;
+
+  transition: 0.2s;
+}
+
+.nav-link:hover {
+  color: #5271df;
+  background: #f3f6ff;
+}
+
+.nav-link.router-link-active {
+  color: #5271df;
+  background: #edf2ff;
+}
+
+/* ============================================================
+CONTENT
+============================================================ */
+
+.app-content {
+  width: 100%;
+}
+
+/* ============================================================
+RESPONSIVE
+============================================================ */
+
+@media (max-width: 1050px) {
+  .app-header-inner {
+    width: calc(100% - 56px);
+  }
+}
+
+@media (max-width: 680px) {
+  .app-header-inner {
+    width: calc(100% - 24px);
+    min-height: 70px;
   }
 
-  .logo {
-    margin: 0 2rem 0 0;
+  .brand-text {
+    font-size: 19px;
   }
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
+  .navigation {
+    gap: 3px;
   }
 
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .nav-link {
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 11px;
   }
 }
 </style>
