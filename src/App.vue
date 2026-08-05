@@ -30,7 +30,7 @@ import {
           </RouterLink>
 
           <RouterLink to="/running" class="nav-link">
-            러닝 점수
+            러닝 적합도
           </RouterLink>
 
           <RouterLink to="/about" class="nav-link">

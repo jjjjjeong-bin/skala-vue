@@ -37,6 +37,22 @@ const configStore =
     useConfigStore()
 
 // ============================================================
+// 지도 기본 설정
+// ============================================================
+
+// 대한민국 전체가 보이는 최초 배율
+const INITIAL_ZOOM = 7
+
+// 최초 지도 중심
+const INITIAL_CENTER = [
+    36.2,
+    127.8,
+]
+
+// 확대 가능한 최대 배율
+const MAX_ZOOM = 18
+
+// ============================================================
 // 지도
 // ============================================================
 
@@ -87,6 +103,20 @@ const getWeatherIcon = (
 
 // ============================================================
 // 지도 생성
+//
+// 핵심:
+// minZoom을 INITIAL_ZOOM과 동일하게 설정
+//
+// 최초:
+// zoom 7
+//
+// 확대:
+// 8, 9, 10 ... 가능
+//
+// 다시 축소:
+// 7까지만 가능
+//
+// 7보다 작게는 축소 불가
 // ============================================================
 
 const createMap = async () => {
@@ -100,20 +130,32 @@ const createMap = async () => {
         'weather-map',
         {
             zoomControl: true,
+
             scrollWheelZoom: true,
+
+            // ==================================================
+            // 최초 지도보다 더 축소하지 못하도록 제한
+            // ==================================================
+            minZoom:
+                INITIAL_ZOOM,
+
+            maxZoom:
+                MAX_ZOOM,
         },
     ).setView(
-        [
-            36.2,
-            127.8,
-        ],
-        7,
+        INITIAL_CENTER,
+        INITIAL_ZOOM,
     )
 
     L.tileLayer(
         'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         {
-            maxZoom: 18,
+            // 타일 레이어도 동일하게 최소/최대 줌 설정
+            minZoom:
+                INITIAL_ZOOM,
+
+            maxZoom:
+                MAX_ZOOM,
 
             attribution:
                 '&copy; OpenStreetMap contributors',

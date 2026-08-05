@@ -10,7 +10,12 @@ import {
 } from '../data/WeatherData'
 
 import {
+    RegionData,
+} from '../data/RegionData'
+
+import {
     getWeatherList,
+    getWeatherByRegion,
 } from '../api/WeatherApi'
 
 import {
@@ -21,21 +26,20 @@ import {
 // 1. STORE
 // ============================================================
 
-const configStore = useConfigStore()
+const configStore =
+    useConfigStore()
 
 // ============================================================
-// 2. 상태
-//
-// 핵심 수정:
-// 처음부터 weatherData를 넣어두기 때문에
-// API 응답을 기다리지 않고 즉시 화면 표시
+// 2. 기본 상태
 // ============================================================
 
 const weatherList = ref(
-    weatherData.map((item) => ({
-        ...item,
-        isLive: false,
-    })),
+    weatherData.map(
+        (item) => ({
+            ...item,
+            isLive: false,
+        }),
+    ),
 )
 
 const selectedCityId = ref(
@@ -45,19 +49,134 @@ const selectedCityId = ref(
 const loadError = ref('')
 
 // ============================================================
-// 3. 기온 변환
+// 3. 상세 러닝 지역 선택
+// 시·도 → 시·군 → 구
 // ============================================================
 
-const temperatureSymbol = computed(() => {
-    return configStore.unit === 'fahrenheit'
-        ? '°F'
-        : '°C'
-})
+const selectedRegionId = ref(
+    RegionData[0]?.id ?? '',
+)
 
-const convertTemperature = (temp) => {
-    if (configStore.unit === 'fahrenheit') {
+const selectedCityName = ref(
+    RegionData[0]
+        ?.cities?.[0]
+        ?.name ?? '',
+)
+
+const selectedDistrictName =
+    ref(
+        RegionData[0]
+            ?.cities?.[0]
+            ?.districts?.[0] ??
+        '',
+    )
+
+const detailedWeather =
+    ref(null)
+
+const detailedRegionLoading =
+    ref(false)
+
+const detailedRegionError =
+    ref('')
+
+// ============================================================
+// 4. 시·도 객체
+// ============================================================
+
+const selectedRegion =
+    computed(() => {
+        return RegionData.find(
+            (region) =>
+                region.id ===
+                selectedRegionId.value,
+        )
+    })
+
+// ============================================================
+// 5. 현재 시·도의 시·군 목록
+// ============================================================
+
+const availableCities =
+    computed(() => {
+        return (
+            selectedRegion.value
+                ?.cities ?? []
+        )
+    })
+
+// ============================================================
+// 6. 현재 선택된 시·군
+// ============================================================
+
+const selectedCityConfig =
+    computed(() => {
+        return availableCities.value.find(
+            (city) =>
+                city.name ===
+                selectedCityName.value,
+        )
+    })
+
+// ============================================================
+// 7. 현재 시·군의 구 목록
+// ============================================================
+
+const availableDistricts =
+    computed(() => {
+        return (
+            selectedCityConfig.value
+                ?.districts ?? []
+        )
+    })
+
+// ============================================================
+// 8. 현재 선택 위치 문자열
+// ============================================================
+
+const selectedLocationLabel =
+    computed(() => {
+        return [
+            selectedRegion.value
+                ?.name,
+
+            selectedCityName.value &&
+                selectedCityName.value !==
+                selectedRegion.value
+                    ?.name
+                ? selectedCityName.value
+                : '',
+
+            selectedDistrictName.value,
+        ]
+            .filter(Boolean)
+            .join(' > ')
+    })
+
+// ============================================================
+// 9. 기온 단위
+// ============================================================
+
+const temperatureSymbol =
+    computed(() => {
+        return (
+            configStore.unit ===
+                'fahrenheit'
+                ? '°F'
+                : '°C'
+        )
+    })
+
+const convertTemperature = (
+    temp,
+) => {
+    if (
+        configStore.unit ===
+        'fahrenheit'
+    ) {
         return Math.round(
-            (temp * 9) / 5 + 32,
+            (temp * 9) / 5 +
+            32,
         )
     }
 
@@ -65,80 +184,174 @@ const convertTemperature = (temp) => {
 }
 
 // ============================================================
-// 4. API 데이터 불러오기
-//
-// 핵심 수정:
-// 화면을 막는 loading 상태를 사용하지 않음
-//
-// 1. weatherData로 화면 즉시 표시
-// 2. API는 백그라운드에서 호출
-// 3. API 완료 시 weatherList 교체
-// 4. computed 값들은 자동으로 다시 계산
+// 10. 전국 날씨 API
 // ============================================================
 
-const loadWeather = async () => {
-    loadError.value = ''
+const loadWeather =
+    async () => {
+        loadError.value = ''
 
-    try {
-        const result =
-            await getWeatherList(
-                weatherData,
+        try {
+            const result =
+                await getWeatherList(
+                    weatherData,
+                )
+
+            weatherList.value =
+                result
+
+            const liveCount =
+                result.filter(
+                    (item) =>
+                        item.isLive,
+                ).length
+
+            if (
+                liveCount <
+                result.length
+            ) {
+                loadError.value =
+                    `${result.length -
+                    liveCount
+                    }개 지역은 실시간 날씨를 불러오지 못해 기본 데이터를 사용하고 있습니다.`
+            }
+        } catch (error) {
+            console.error(
+                '러닝 날씨 조회 실패:',
+                error,
             )
 
-        // 실시간 데이터가 도착하면
-        // 기본 데이터를 API 데이터로 교체
-        weatherList.value = result
-
-        const liveCount =
-            result.filter(
-                (item) =>
-                    item.isLive,
-            ).length
-
-        // 일부 지역에서 API 호출 실패 시 안내
-        if (
-            liveCount <
-            result.length
-        ) {
             loadError.value =
-                `${result.length - liveCount}개 지역은 실시간 날씨를 불러오지 못해 기본 데이터를 사용하고 있습니다.`
+                '실시간 날씨를 불러오지 못해 기본 데이터로 러닝 점수를 계산하고 있습니다.'
         }
-    } catch (error) {
-        console.error(
-            '러닝 날씨 조회 실패:',
-            error,
-        )
-
-        loadError.value =
-            '실시간 날씨를 불러오지 못해 기본 데이터로 러닝 점수를 계산하고 있습니다.'
-
-        // 오류가 발생해도 weatherList를 비우지 않음
-        // 처음부터 weatherData가 들어있기 때문에
-        // 화면은 정상적으로 유지됨
     }
+
+// ============================================================
+// 11. 현재 러닝 분석 대상
+//
+// 상세 지역을 조회했으면 상세 지역 우선
+// 아니면 기존 전국 시·도 선택
+// ============================================================
+
+const selectedCity =
+    computed(() => {
+        if (
+            detailedWeather.value
+        ) {
+            return (
+                detailedWeather.value
+            )
+        }
+
+        return weatherList.value.find(
+            (item) =>
+                item.id ===
+                selectedCityId.value,
+        )
+    })
+
+// ============================================================
+// 12. 시·도 변경
+// ============================================================
+
+const changeRegion = () => {
+    const firstCity =
+        availableCities.value[0]
+
+    selectedCityName.value =
+        firstCity?.name ?? ''
+
+    selectedDistrictName.value =
+        firstCity
+            ?.districts?.[0] ??
+        ''
 }
 
 // ============================================================
-// 5. 선택 지역
+// 13. 시·군 변경
 // ============================================================
 
-const selectedCity = computed(() => {
-    return weatherList.value.find(
-        (item) =>
-            item.id ===
-            selectedCityId.value,
-    )
-})
+const changeCity = () => {
+    selectedDistrictName.value =
+        availableDistricts
+            .value[0] ?? ''
+}
 
 // ============================================================
-// 6. 러닝 점수 계산
-//
-// 100점에서 감점하는 방식
-//
-// 기온
-// 습도
-// 풍속
-// 날씨 상태
+// 14. 상세 러닝 지역 조회
+// ============================================================
+
+const searchDetailedRunningWeather =
+    async () => {
+        if (
+            !selectedRegion.value ||
+            !selectedCityName.value
+        ) {
+            detailedRegionError.value =
+                '조회할 지역을 선택해 주세요.'
+
+            return
+        }
+
+        detailedRegionLoading.value =
+            true
+
+        detailedRegionError.value =
+            ''
+
+        try {
+            const result =
+                await getWeatherByRegion(
+                    {
+                        regionName:
+                            selectedRegion
+                                .value
+                                .name,
+
+                        cityName:
+                            selectedCityName
+                                .value,
+
+                        districtName:
+                            selectedDistrictName
+                                .value,
+                    },
+                )
+
+            detailedWeather.value = {
+                ...result,
+
+                name:
+                    selectedDistrictName
+                        .value ||
+                    selectedCityName
+                        .value,
+
+                fullName:
+                    selectedLocationLabel
+                        .value,
+            }
+
+            // 기존 시·도 선택 해제
+            selectedCityId.value =
+                ''
+        } catch (error) {
+            console.error(
+                '상세 러닝 지역 날씨 조회 실패:',
+                error,
+            )
+
+            detailedRegionError.value =
+                error.message ||
+                '선택한 지역의 날씨를 불러오지 못했습니다.'
+        } finally {
+            detailedRegionLoading.value =
+                false
+        }
+    }
+
+// ============================================================
+// 15. 러닝 점수 계산
 // ============================================================
 
 const calculateRunningScore = (
@@ -150,10 +363,7 @@ const calculateRunningScore = (
 
     let score = 100
 
-    // ----------------------------------------------------------
     // 기온
-    // ----------------------------------------------------------
-
     if (
         city.temp >= 10 &&
         city.temp <= 20
@@ -197,10 +407,7 @@ const calculateRunningScore = (
         score -= 35
     }
 
-    // ----------------------------------------------------------
     // 습도
-    // ----------------------------------------------------------
-
     if (
         city.humidity >= 40 &&
         city.humidity <= 60
@@ -226,10 +433,7 @@ const calculateRunningScore = (
         score -= 8
     }
 
-    // ----------------------------------------------------------
     // 풍속
-    // ----------------------------------------------------------
-
     if (
         city.wind >= 1 &&
         city.wind <= 4
@@ -251,50 +455,59 @@ const calculateRunningScore = (
         score -= 25
     }
 
-    // ----------------------------------------------------------
     // 날씨
-    // ----------------------------------------------------------
-
-    if (city.status === '비') {
+    if (
+        city.status === '비'
+    ) {
         score -= 25
     }
 
-    if (city.status === '눈') {
+    if (
+        city.status === '눈'
+    ) {
         score -= 35
     }
 
     if (
-        city.status === '천둥번개'
+        city.status ===
+        '천둥번개'
     ) {
         score -= 60
     }
 
     return Math.max(
         0,
-        Math.min(100, score),
+        Math.min(
+            100,
+            score,
+        ),
     )
 }
 
 // ============================================================
-// 7. 현재 도시 점수
+// 16. 현재 러닝 점수
 // ============================================================
 
-const runningScore = computed(() => {
-    return calculateRunningScore(
-        selectedCity.value,
-    )
-})
+const runningScore =
+    computed(() => {
+        return calculateRunningScore(
+            selectedCity.value,
+        )
+    })
 
 // ============================================================
-// 8. 점수 등급
+// 17. 러닝 등급
 // ============================================================
 
-const getRunningGrade = (score) => {
+const getRunningGrade = (
+    score,
+) => {
     if (score >= 90) {
         return {
             label: '매우 좋음',
             icon: '🟢',
-            className: 'excellent',
+            className:
+                'excellent',
             message:
                 '러닝하기 아주 좋은 날씨입니다.',
         }
@@ -324,7 +537,8 @@ const getRunningGrade = (score) => {
         return {
             label: '주의',
             icon: '🟠',
-            className: 'warning',
+            className:
+                'warning',
             message:
                 '강도를 낮추고 몸 상태를 확인하면서 달려주세요.',
         }
@@ -339,14 +553,15 @@ const getRunningGrade = (score) => {
     }
 }
 
-const runningGrade = computed(() => {
-    return getRunningGrade(
-        runningScore.value,
-    )
-})
+const runningGrade =
+    computed(() => {
+        return getRunningGrade(
+            runningScore.value,
+        )
+    })
 
 // ============================================================
-// 9. 기온 평가
+// 18. 기온 평가
 // ============================================================
 
 const temperatureEvaluation =
@@ -372,11 +587,15 @@ const temperatureEvaluation =
             return '쾌적'
         }
 
-        if (city.temp > 30) {
+        if (
+            city.temp > 30
+        ) {
             return '더위 주의'
         }
 
-        if (city.temp < 5) {
+        if (
+            city.temp < 5
+        ) {
             return '추위 주의'
         }
 
@@ -384,16 +603,18 @@ const temperatureEvaluation =
     })
 
 // ============================================================
-// 10. 습도 평가
+// 19. 습도 평가
 // ============================================================
 
 const humidityEvaluation =
     computed(() => {
         const humidity =
-            selectedCity.value?.humidity
+            selectedCity.value
+                ?.humidity
 
         if (
-            humidity === undefined
+            humidity ===
+            undefined
         ) {
             return '-'
         }
@@ -405,11 +626,15 @@ const humidityEvaluation =
             return '쾌적'
         }
 
-        if (humidity <= 70) {
+        if (
+            humidity <= 70
+        ) {
             return '보통'
         }
 
-        if (humidity <= 80) {
+        if (
+            humidity <= 80
+        ) {
             return '높음'
         }
 
@@ -417,13 +642,14 @@ const humidityEvaluation =
     })
 
 // ============================================================
-// 11. 풍속 평가
+// 20. 풍속 평가
 // ============================================================
 
 const windEvaluation =
     computed(() => {
         const wind =
-            selectedCity.value?.wind
+            selectedCity.value
+                ?.wind
 
         if (
             wind === undefined
@@ -438,11 +664,15 @@ const windEvaluation =
             return '적당'
         }
 
-        if (wind <= 7) {
+        if (
+            wind <= 7
+        ) {
             return '약간 강함'
         }
 
-        if (wind <= 10) {
+        if (
+            wind <= 10
+        ) {
             return '강함'
         }
 
@@ -450,27 +680,36 @@ const windEvaluation =
     })
 
 // ============================================================
-// 12. 날씨 평가
+// 21. 날씨 평가
 // ============================================================
 
 const statusEvaluation =
     computed(() => {
         const status =
-            selectedCity.value?.status
+            selectedCity.value
+                ?.status
 
-        if (status === '맑음') {
+        if (
+            status === '맑음'
+        ) {
             return '좋음'
         }
 
-        if (status === '구름') {
+        if (
+            status === '구름'
+        ) {
             return '좋음'
         }
 
-        if (status === '비') {
+        if (
+            status === '비'
+        ) {
             return '주의'
         }
 
-        if (status === '눈') {
+        if (
+            status === '눈'
+        ) {
             return '비추천'
         }
 
@@ -478,7 +717,7 @@ const statusEvaluation =
     })
 
 // ============================================================
-// 13. 러닝 강도
+// 22. 추천 강도
 // ============================================================
 
 const recommendedIntensity =
@@ -486,15 +725,21 @@ const recommendedIntensity =
         const score =
             runningScore.value
 
-        if (score >= 85) {
+        if (
+            score >= 85
+        ) {
             return '중강도 러닝'
         }
 
-        if (score >= 65) {
+        if (
+            score >= 65
+        ) {
             return '가벼운 러닝'
         }
 
-        if (score >= 40) {
+        if (
+            score >= 40
+        ) {
             return '저강도 조깅'
         }
 
@@ -502,7 +747,7 @@ const recommendedIntensity =
     })
 
 // ============================================================
-// 14. 러닝 시간
+// 23. 추천 시간
 // ============================================================
 
 const recommendedDuration =
@@ -510,15 +755,21 @@ const recommendedDuration =
         const score =
             runningScore.value
 
-        if (score >= 85) {
+        if (
+            score >= 85
+        ) {
             return '40~60분'
         }
 
-        if (score >= 65) {
+        if (
+            score >= 65
+        ) {
             return '30~45분'
         }
 
-        if (score >= 40) {
+        if (
+            score >= 40
+        ) {
             return '20~30분'
         }
 
@@ -526,7 +777,7 @@ const recommendedDuration =
     })
 
 // ============================================================
-// 15. 수분 가이드
+// 24. 수분
 // ============================================================
 
 const hydrationGuide =
@@ -545,7 +796,9 @@ const hydrationGuide =
             return '충분한 수분 준비'
         }
 
-        if (city.temp >= 23) {
+        if (
+            city.temp >= 23
+        ) {
             return '수분 보충 권장'
         }
 
@@ -553,13 +806,14 @@ const hydrationGuide =
     })
 
 // ============================================================
-// 16. 복장 가이드
+// 25. 복장
 // ============================================================
 
 const clothingGuide =
     computed(() => {
         const temp =
-            selectedCity.value?.temp
+            selectedCity.value
+                ?.temp
 
         if (
             temp === undefined
@@ -567,19 +821,27 @@ const clothingGuide =
             return '-'
         }
 
-        if (temp >= 28) {
+        if (
+            temp >= 28
+        ) {
             return '통풍 좋은 반팔·반바지'
         }
 
-        if (temp >= 20) {
+        if (
+            temp >= 20
+        ) {
             return '반팔·반바지'
         }
 
-        if (temp >= 12) {
+        if (
+            temp >= 12
+        ) {
             return '긴팔 또는 얇은 러닝복'
         }
 
-        if (temp >= 5) {
+        if (
+            temp >= 5
+        ) {
             return '얇은 러닝 재킷'
         }
 
@@ -587,29 +849,31 @@ const clothingGuide =
     })
 
 // ============================================================
-// 17. 전국 러닝 순위
+// 26. 전국 러닝 순위
 // ============================================================
 
-const runningRanking = computed(() => {
-    return [
-        ...weatherList.value,
-    ]
-        .map((city) => ({
-            ...city,
+const runningRanking =
+    computed(() => {
+        return [
+            ...weatherList.value,
+        ]
+            .map(
+                (city) => ({
+                    ...city,
 
-            runningScore:
-                calculateRunningScore(
-                    city,
-                ),
-        }))
-        .sort(
-            (a, b) =>
-                b.runningScore -
-                a.runningScore,
-        )
-})
+                    runningScore:
+                        calculateRunningScore(
+                            city,
+                        ),
+                }),
+            )
+            .sort(
+                (a, b) =>
+                    b.runningScore -
+                    a.runningScore,
+            )
+    })
 
-// TOP 3
 const topRunningCities =
     computed(() => {
         return runningRanking.value.slice(
@@ -619,25 +883,33 @@ const topRunningCities =
     })
 
 // ============================================================
-// 18. 날씨 아이콘
+// 27. 날씨 아이콘
 // ============================================================
 
 const getWeatherIcon = (
     status,
 ) => {
-    if (status === '맑음') {
+    if (
+        status === '맑음'
+    ) {
         return '☀️'
     }
 
-    if (status === '비') {
+    if (
+        status === '비'
+    ) {
         return '🌧️'
     }
 
-    if (status === '구름') {
+    if (
+        status === '구름'
+    ) {
         return '☁️'
     }
 
-    if (status === '눈') {
+    if (
+        status === '눈'
+    ) {
         return '🌨️'
     }
 
@@ -645,19 +917,85 @@ const getWeatherIcon = (
 }
 
 // ============================================================
-// 19. 지역 선택
+// 28. 빠른 시·도 선택
+// 빠른 선택 버튼과 상세 지역 선택 동기화
 // ============================================================
 
 const selectCity = (city) => {
-    selectedCityId.value =
-        city.id
+    detailedWeather.value = null
+    detailedRegionError.value = ''
+
+    selectedCityId.value = city.id
+
+    // weatherData의 ID와 RegionData의 ID가 같은 경우
+    let matchedRegion =
+        RegionData.find(
+            (region) =>
+                region.id === city.id,
+        )
+
+    // ID가 다르면 이름으로 한 번 더 검색
+    if (!matchedRegion) {
+        matchedRegion =
+            RegionData.find(
+                (region) =>
+                    region.name.includes(
+                        city.name,
+                    ) ||
+                    city.name.includes(
+                        region.name.replace(
+                            '특별자치도',
+                            '',
+                        )
+                            .replace(
+                                '특별자치시',
+                                '',
+                            )
+                            .replace(
+                                '특별시',
+                                '',
+                            )
+                            .replace(
+                                '광역시',
+                                '',
+                            )
+                            .replace(
+                                '경기도',
+                                '경기',
+                            ),
+                    ),
+            )
+    }
+
+    if (!matchedRegion) {
+        console.warn(
+            'RegionData에서 지역을 찾을 수 없습니다.',
+            city,
+        )
+
+        return
+    }
+
+    // 시·도 select 변경
+    selectedRegionId.value =
+        matchedRegion.id
+
+    // 해당 시·도의 첫 번째 시·군
+    const firstCity =
+        matchedRegion.cities?.[0]
+
+    selectedCityName.value =
+        firstCity?.name ?? ''
+
+    // 해당 시·군의 첫 번째 구
+    selectedDistrictName.value =
+        firstCity
+            ?.districts?.[0] ??
+        ''
 }
 
 // ============================================================
-// 20. 초기 실행
-//
-// 화면은 weatherData로 먼저 그려지고
-// API는 백그라운드에서 호출됨
+// 29. 초기 실행
 // ============================================================
 
 onMounted(() => {
@@ -735,29 +1073,112 @@ onMounted(() => {
                             </h2>
 
                             <p>
-                                확인하고 싶은 지역을 선택하세요.
+                                시·도, 시·군, 구까지 선택해
+                                더 자세한 러닝 날씨를 확인하세요.
                             </p>
                         </div>
                     </div>
 
-                    <div class="region-selector">
-                        <button v-for="city in weatherList" :key="city.id" class="region-button" :class="{
-                            active:
-                                selectedCityId ===
-                                city.id,
-                        }" @click="
-                            selectCity(city)
-                            ">
-                            <span>
-                                {{
-                                    getWeatherIcon(
-                                        city.status,
-                                    )
-                                }}
-                            </span>
+                    <div class="detailed-region-selector">
 
-                            {{ city.name }}
+                        <!-- 시·도 -->
+                        <div class="select-group">
+                            <label for="running-region">
+                                시·도
+                            </label>
+
+                            <select id="running-region" v-model="selectedRegionId" @change="changeRegion">
+                                <option v-for="region in RegionData" :key="region.id" :value="region.id">
+                                    {{ region.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- 시·군 -->
+                        <div class="select-group">
+                            <label for="running-city">
+                                시·군
+                            </label>
+
+                            <select id="running-city" v-model="selectedCityName" @change="changeCity">
+                                <option v-for="city in availableCities" :key="city.name" :value="city.name">
+                                    {{ city.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- 구 -->
+                        <div class="select-group">
+                            <label for="running-district">
+                                구
+                            </label>
+
+                            <select id="running-district" v-model="selectedDistrictName" :disabled="availableDistricts.length === 0
+                                ">
+                                <option v-if="
+                                    availableDistricts.length === 0
+                                " value="">
+                                    구 선택 없음
+                                </option>
+
+                                <option v-for="district in availableDistricts" :key="district" :value="district">
+                                    {{ district }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- 조회 -->
+                        <button class="region-search-button" :disabled="detailedRegionLoading" @click="
+                            searchDetailedRunningWeather
+                        ">
+                            {{
+                                detailedRegionLoading
+                                    ? '조회 중...'
+                                    : '🏃 러닝 점수 조회'
+                            }}
                         </button>
+                    </div>
+
+                    <div class="selected-region-path">
+                        <span>
+                            현재 선택
+                        </span>
+
+                        <strong>
+                            {{ selectedLocationLabel }}
+                        </strong>
+                    </div>
+
+                    <div v-if="detailedRegionError" class="region-error">
+                        ⚠️ {{ detailedRegionError }}
+                    </div>
+
+                    <!-- 기존 17개 시·도 빠른 선택 유지 -->
+                    <div class="quick-region-area">
+                        <span class="quick-region-label">
+                            빠른 시·도 선택
+                        </span>
+
+                        <div class="region-selector">
+                            <button v-for="city in weatherList" :key="city.id" class="region-button" :class="{
+                                active:
+                                    !detailedWeather &&
+                                    selectedCityId ===
+                                    city.id,
+                            }" @click="
+                                selectCity(city)
+                                ">
+                                <span>
+                                    {{
+                                        getWeatherIcon(
+                                            city.status,
+                                        )
+                                    }}
+                                </span>
+
+                                {{ city.name }}
+                            </button>
+                        </div>
                     </div>
                 </section>
 
@@ -771,7 +1192,10 @@ onMounted(() => {
                         ">
                         <div class="score-location">
                             📍
-                            {{ selectedCity.name }}
+                            {{
+                                selectedCity.fullName ||
+                                selectedCity.name
+                            }}
                         </div>
 
                         <p>
@@ -1352,6 +1776,165 @@ ANALYSIS
     margin-bottom: 20px;
 }
 
+.detailed-region-selector {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3,
+            minmax(0, 1fr)) auto;
+
+    gap: 12px;
+
+    align-items: end;
+
+    margin-top: 24px;
+}
+
+.select-group {
+    min-width: 0;
+}
+
+.select-group label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: #7f8b9e;
+
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.select-group select {
+    width: 100%;
+    height: 46px;
+
+    padding: 0 13px;
+
+    background: #f8fafe;
+
+    color: #344158;
+
+    border:
+        1px solid #dfe5ec;
+
+    border-radius: 11px;
+
+    outline: none;
+
+    font-size: 12px;
+}
+
+.select-group select:focus {
+    border-color: #6f89e8;
+
+    box-shadow:
+        0 0 0 3px rgba(82,
+            113,
+            223,
+            0.09);
+}
+
+.select-group select:disabled {
+    background: #f1f3f6;
+
+    color: #a2aab7;
+
+    cursor: not-allowed;
+}
+
+.region-search-button {
+    height: 46px;
+
+    padding: 0 20px;
+
+    background: #5271df;
+
+    color: white;
+
+    border: 0;
+    border-radius: 11px;
+
+    cursor: pointer;
+
+    font-size: 11px;
+    font-weight: 800;
+
+    white-space: nowrap;
+}
+
+.region-search-button:hover:not(:disabled) {
+    background: #405dcc;
+}
+
+.region-search-button:disabled {
+    opacity: 0.65;
+
+    cursor: wait;
+}
+
+.selected-region-path {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-top: 12px;
+
+    padding: 11px 13px;
+
+    background: #f5f7fb;
+
+    border-radius: 10px;
+}
+
+.selected-region-path span {
+    color: #9aa4b3;
+
+    font-size: 9px;
+}
+
+.selected-region-path strong {
+    color: #56657a;
+
+    font-size: 11px;
+}
+
+.region-error {
+    margin-top: 12px;
+
+    padding: 11px 13px;
+
+    background: #fff1f1;
+
+    color: #d55757;
+
+    border:
+        1px solid #f3c5c5;
+
+    border-radius: 10px;
+
+    font-size: 10px;
+}
+
+.quick-region-area {
+    margin-top: 18px;
+
+    padding-top: 18px;
+
+    border-top:
+        1px solid #edf0f4;
+}
+
+.quick-region-label {
+    display: block;
+
+    color: #8c97a8;
+
+    font-size: 10px;
+    font-weight: 800;
+}
+
 /* ============================================================
 SCORE
 ============================================================ */
@@ -1712,6 +2295,16 @@ RESPONSIVE
     .ranking-grid {
         grid-template-columns: 1fr;
     }
+
+    .detailed-region-selector {
+        grid-template-columns:
+            repeat(2,
+                minmax(0, 1fr));
+    }
+
+    .region-search-button {
+        width: 100%;
+    }
 }
 
 @media (max-width: 680px) {
@@ -1747,6 +2340,10 @@ RESPONSIVE
     .ranking-section,
     .score-panel {
         padding: 20px;
+    }
+
+    .detailed-region-selector {
+        grid-template-columns: 1fr;
     }
 }
 </style>

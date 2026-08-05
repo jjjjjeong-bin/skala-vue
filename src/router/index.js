@@ -16,12 +16,12 @@ const router = createRouter({
     },
 
     // ============================================================
-    // 러닝 웨더
+    // 러닝 점수
     // ============================================================
     {
       path: '/running',
       name: 'running',
-      component: () => import('../views/RunningWeatherView.vue'),
+      component: () => import('../views/RunningScoreView.vue'),
     },
 
     {
