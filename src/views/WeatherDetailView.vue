@@ -1,146 +1,304 @@
 <script setup>
-import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import {
+    computed,
+    onMounted,
+    ref,
+} from 'vue'
 
-import { weatherData } from '../data/weatherData'
-import { useConfigStore } from '../stores/configStore'
+import {
+    useRoute,
+    useRouter,
+} from 'vue-router'
 
-const route = useRoute()
-const router = useRouter()
-const configStore = useConfigStore()
+import {
+    WeatherData,
+} from '../data/WeatherData'
 
-// ============================================================
-// 1. 선택한 도시
-// ============================================================
-const city = computed(() => {
-    return weatherData.find(
-        (item) =>
-            item.id === route.params.cityId,
-    )
-})
+import {
+    getCurrentWeather,
+} from '../api/WeatherApi'
 
-// ============================================================
-// 2. 날씨 아이콘
-// ============================================================
-const weatherIcon = computed(() => {
-    if (!city.value) {
-        return '❓'
-    }
+import {
+    useConfigStore,
+} from '../stores/configStore'
 
-    if (city.value.status === '맑음') {
-        return '☀️'
-    }
+const route =
+    useRoute()
 
-    if (city.value.status === '비') {
-        return '🌧️'
-    }
+const router =
+    useRouter()
 
-    if (city.value.status === '구름') {
-        return '☁️'
-    }
-
-    return '🌤️'
-})
+const configStore =
+    useConfigStore()
 
 // ============================================================
-// 3. 기온 단위 변환
+// 1. 기본 도시
 // ============================================================
-const convertTemperature = (temp) => {
-    if (configStore.unit === 'fahrenheit') {
-        return Math.round(
-            (temp * 9) / 5 + 32,
+
+const baseCity =
+    computed(() => {
+        return WeatherData.find(
+            (item) =>
+                item.id ===
+                route.params.cityId,
         )
+    })
+
+// ============================================================
+// 2. 실제 화면에서 사용할 도시
+// ============================================================
+
+const city = ref(null)
+
+// ============================================================
+// 3. API 상태
+// ============================================================
+
+const isLoading =
+    ref(false)
+
+const apiError =
+    ref('')
+
+// ============================================================
+// 4. 날씨 데이터 호출
+// ============================================================
+
+const loadCityWeather =
+    async () => {
+        if (!baseCity.value) {
+            city.value = null
+
+            return
+        }
+
+        // 우선 Mock 데이터를 표시
+        city.value = {
+            ...baseCity.value,
+        }
+
+        isLoading.value =
+            true
+
+        apiError.value = ''
+
+        try {
+            city.value =
+                await getCurrentWeather(
+                    baseCity.value,
+                )
+        } catch (error) {
+            console.error(
+                '상세 날씨 API 호출 실패',
+                error,
+            )
+
+            apiError.value =
+                error.message
+        } finally {
+            isLoading.value =
+                false
+        }
     }
 
-    return temp
-}
+// ============================================================
+// 5. 날씨 아이콘
+// ============================================================
+
+const weatherIcon =
+    computed(() => {
+        if (!city.value) {
+            return '❓'
+        }
+
+        if (
+            city.value.status ===
+            '맑음'
+        ) {
+            return '☀️'
+        }
+
+        if (
+            city.value.status ===
+            '비'
+        ) {
+            return '🌧️'
+        }
+
+        if (
+            city.value.status ===
+            '구름'
+        ) {
+            return '☁️'
+        }
+
+        return '🌤️'
+    })
 
 // ============================================================
-// 4. 현재 기온
+// 6. 단위 변환
 // ============================================================
-const displayTemp = computed(() => {
-    if (!city.value) {
-        return ''
+
+const convertTemperature =
+    (temp) => {
+        if (
+            configStore.unit ===
+            'fahrenheit'
+        ) {
+            return Math.round(
+                (
+                    temp *
+                    9
+                ) /
+                5 +
+                32,
+            )
+        }
+
+        return temp
     }
 
-    return convertTemperature(
-        city.value.temp,
-    )
-})
+// ============================================================
+// 7. 현재 기온
+// ============================================================
+
+const displayTemp =
+    computed(() => {
+        if (!city.value) {
+            return ''
+        }
+
+        return convertTemperature(
+            city.value.temp,
+        )
+    })
 
 // ============================================================
-// 5. 체감 온도
+// 8. 체감 온도
 // ============================================================
-const displayFeelsLike = computed(() => {
-    if (!city.value) {
-        return ''
-    }
 
-    return convertTemperature(
-        city.value.feelsLike,
-    )
-})
+const displayFeelsLike =
+    computed(() => {
+        if (!city.value) {
+            return ''
+        }
+
+        return convertTemperature(
+            city.value.feelsLike,
+        )
+    })
 
 // ============================================================
-// 6. 대시보드 이동
+// 9. 대시보드 이동
 // ============================================================
+
 const goHome = () => {
-    router.push('/weather')
+    router.push(
+        '/weather',
+    )
 }
+
+// ============================================================
+// 10. 최초 호출
+// ============================================================
+
+onMounted(() => {
+    loadCityWeather()
+})
 </script>
 
 <template>
     <div class="detail-page">
+
         <main class="detail-container">
 
-            <!-- ==================================================
-            도시 정보 존재
-            =================================================== -->
             <template v-if="city">
 
-                <!-- 뒤로가기 -->
-                <button class="back-button" @click="goHome">
-                    ← 날씨 대시보드
-                </button>
-
                 <!-- ==================================================
-                상세 페이지 헤더
+                상단 도구
                 =================================================== -->
-                <div class="detail-header">
+                <div class="detail-toolbar">
 
-                    <div class="detail-title">
-                        <p class="eyebrow">
-                            WEATHER DETAIL
-                        </p>
+                    <button class="back-button" @click="goHome">
+                        ← 날씨 대시보드
+                    </button>
 
-                        <h1>
-                            {{ city.name }} 상세 날씨
-                        </h1>
-
-                        <p class="description">
-                            {{ city.description }}
-                        </p>
-                    </div>
-
-                    <!-- 현재 기온 -->
-                    <div class="main-weather">
-                        <span class="main-weather-icon">
-                            {{ weatherIcon }}
+                    <div class="live-badge" :class="{
+                        error:
+                            apiError,
+                    }">
+                        <span>
+                            {{
+                                apiError
+                                    ? '●'
+                                    : '●'
+                            }}
                         </span>
 
-                        <strong>
-                            {{ displayTemp }}{{ configStore.unitSymbol }}
-                        </strong>
+                        {{
+                            apiError
+                                ? '기본 데이터'
+                                : isLoading
+                                    ? '실시간 데이터 불러오는 중'
+                                    : 'OpenWeatherMap LIVE'
+                        }}
                     </div>
 
                 </div>
 
                 <!-- ==================================================
-                상세 날씨 카드
+                HEADER
+                =================================================== -->
+                <div class="detail-header">
+
+                    <div class="detail-title">
+
+                        <p class="eyebrow">
+                            WEATHER DETAIL
+                        </p>
+
+                        <h1>
+                            {{ city.name }}
+                            상세 날씨
+                        </h1>
+
+                        <p class="description">
+                            {{
+                                city.description
+                            }}
+                        </p>
+
+                    </div>
+
+                    <div class="main-weather">
+
+                        <span class="main-weather-icon">
+                            {{ weatherIcon }}
+                        </span>
+
+                        <div>
+                            <small>
+                                현재 기온
+                            </small>
+
+                            <strong>
+                                {{
+                                    displayTemp
+                                }}{{
+                                    configStore.unitSymbol
+                                }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ==================================================
+                DETAIL CARD
                 =================================================== -->
                 <section class="detail-card">
 
-                    <!-- 현재 날씨 / 체감 온도 -->
                     <div class="current-weather">
 
                         <div>
@@ -149,7 +307,9 @@ const goHome = () => {
                             </span>
 
                             <strong>
-                                {{ city.status }}
+                                {{
+                                    city.status
+                                }}
                             </strong>
                         </div>
 
@@ -159,7 +319,11 @@ const goHome = () => {
                             </span>
 
                             <strong>
-                                {{ displayFeelsLike }}{{ configStore.unitSymbol }}
+                                {{
+                                    displayFeelsLike
+                                }}{{
+                                    configStore.unitSymbol
+                                }}
                             </strong>
                         </div>
 
@@ -171,6 +335,7 @@ const goHome = () => {
                     <div class="weather-details">
 
                         <div class="info-card">
+
                             <span class="icon">
                                 💧
                             </span>
@@ -180,11 +345,15 @@ const goHome = () => {
                             </p>
 
                             <strong>
-                                {{ city.humidity }}%
+                                {{
+                                    city.humidity
+                                }}%
                             </strong>
+
                         </div>
 
                         <div class="info-card">
+
                             <span class="icon">
                                 💨
                             </span>
@@ -194,25 +363,36 @@ const goHome = () => {
                             </p>
 
                             <strong>
-                                {{ city.wind }} m/s
+                                {{
+                                    city.wind
+                                }}
+                                m/s
                             </strong>
+
                         </div>
 
                         <div class="info-card">
+
                             <span class="icon">
                                 🌧️
                             </span>
 
                             <p>
-                                강수 확률
+                                1시간 강수량
                             </p>
 
                             <strong>
-                                {{ city.precipitation }}%
+                                {{
+                                    city.rainfall ??
+                                    0
+                                }}
+                                mm
                             </strong>
+
                         </div>
 
                         <div class="info-card">
+
                             <span class="icon">
                                 🧭
                             </span>
@@ -222,11 +402,16 @@ const goHome = () => {
                             </p>
 
                             <strong>
-                                {{ city.pressure }} hPa
+                                {{
+                                    city.pressure
+                                }}
+                                hPa
                             </strong>
+
                         </div>
 
                         <div class="info-card">
+
                             <span class="icon">
                                 👁️
                             </span>
@@ -236,18 +421,28 @@ const goHome = () => {
                             </p>
 
                             <strong>
-                                {{ city.visibility }} km
+                                {{
+                                    city.visibility
+                                }}
+                                km
                             </strong>
+
                         </div>
 
                     </div>
 
                 </section>
 
+                <!-- API 실패 메시지 -->
+                <div v-if="apiError" class="api-error-message">
+                    ⚠️ 실시간 API를 불러오지 못해
+                    기본 데이터를 표시하고 있습니다.
+                </div>
+
             </template>
 
             <!-- ==================================================
-            존재하지 않는 도시
+            도시 없음
             =================================================== -->
             <template v-else>
 
@@ -274,38 +469,51 @@ const goHome = () => {
             </template>
 
         </main>
+
     </div>
 </template>
 
 <style scoped>
+.detail-page,
+.detail-page *,
+.detail-page *::before,
+.detail-page *::after {
+    box-sizing:
+        border-box;
+}
+
 /* ============================================================
-DETAIL PAGE
+PAGE
 ============================================================ */
 
 .detail-page {
-    width: 100%;
+    width:
+        100%;
 
     min-height:
         calc(100vh - 82px);
 
-    padding: 42px;
+    padding:
+        42px;
 
     background:
         radial-gradient(circle at 5% 0%,
-            rgba(92, 124, 250, 0.13),
+            rgba(92,
+                124,
+                250,
+                0.13),
             transparent 30%),
         radial-gradient(circle at 100% 0%,
-            rgba(102, 217, 232, 0.10),
+            rgba(102,
+                217,
+                232,
+                0.10),
             transparent 30%),
         #f4f7fb;
-
-    box-sizing: border-box;
 }
 
 /* ============================================================
-DETAIL CONTAINER
-
-WeatherHomeView의 dashboard와 동일한 방식
+CONTAINER
 ============================================================ */
 
 .detail-container {
@@ -313,22 +521,44 @@ WeatherHomeView의 dashboard와 동일한 방식
         min(1680px,
             calc(100vw - 84px));
 
-    margin: 0 auto;
+    margin:
+        0 auto;
 }
 
 /* ============================================================
-BACK BUTTON
+TOOLBAR
+============================================================ */
+
+.detail-toolbar {
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        space-between;
+
+    gap:
+        20px;
+
+    margin-bottom:
+        30px;
+}
+
+/* ============================================================
+BACK
 ============================================================ */
 
 .back-button {
-    margin:
-        0 0 30px;
-
     padding:
         11px 17px;
 
     background:
-        rgba(255, 255, 255, 0.95);
+        rgba(255,
+            255,
+            255,
+            0.96);
 
     color:
         #65738a;
@@ -341,9 +571,6 @@ BACK BUTTON
 
     cursor:
         pointer;
-
-    font-size:
-        13px;
 
     transition:
         0.2s;
@@ -361,7 +588,67 @@ BACK BUTTON
 }
 
 /* ============================================================
-DETAIL HEADER
+LIVE BADGE
+============================================================ */
+
+.live-badge {
+    display:
+        inline-flex;
+
+    align-items:
+        center;
+
+    gap:
+        7px;
+
+    padding:
+        9px 12px;
+
+    background:
+        #edf9f1;
+
+    color:
+        #3f9560;
+
+    border:
+        1px solid #ccebd6;
+
+    border-radius:
+        20px;
+
+    font-size:
+        10px;
+
+    font-weight:
+        800;
+}
+
+.live-badge>span {
+    color:
+        #38c66b;
+
+    font-size:
+        10px;
+}
+
+.live-badge.error {
+    background:
+        #fff6e9;
+
+    color:
+        #a27b36;
+
+    border-color:
+        #f0ddaf;
+}
+
+.live-badge.error>span {
+    color:
+        #e7a62d;
+}
+
+/* ============================================================
+HEADER
 ============================================================ */
 
 .detail-header {
@@ -374,23 +661,15 @@ DETAIL HEADER
     justify-content:
         space-between;
 
-    width:
-        100%;
-
     gap:
         40px;
+
+    width:
+        100%;
 
     margin-bottom:
         30px;
 }
-
-.detail-title {
-    min-width: 0;
-}
-
-/* ============================================================
-EYEBROW
-============================================================ */
 
 .eyebrow {
     margin:
@@ -409,10 +688,6 @@ EYEBROW
         2.5px;
 }
 
-/* ============================================================
-TITLE
-============================================================ */
-
 .detail-header h1 {
     margin: 0;
 
@@ -427,12 +702,9 @@ TITLE
 
     letter-spacing:
         -1.5px;
-
-    line-height:
-        1.25;
 }
 
-.detail-header .description {
+.description {
     margin:
         12px 0 0;
 
@@ -457,23 +729,20 @@ MAIN WEATHER
     align-items:
         center;
 
-    justify-content:
-        center;
-
     gap:
         18px;
 
     min-width:
-        220px;
-
-    min-height:
-        125px;
+        245px;
 
     padding:
-        24px 30px;
+        23px 28px;
 
     background:
-        rgba(255, 255, 255, 0.96);
+        rgba(255,
+            255,
+            255,
+            0.97);
 
     border:
         1px solid #e1e7ef;
@@ -482,7 +751,10 @@ MAIN WEATHER
         20px;
 
     box-shadow:
-        0 12px 35px rgba(43, 58, 82, 0.055);
+        0 13px 36px rgba(43,
+            58,
+            82,
+            0.06);
 }
 
 .main-weather-icon {
@@ -490,15 +762,32 @@ MAIN WEATHER
         48px;
 }
 
+.main-weather small {
+    display:
+        block;
+
+    margin-bottom:
+        4px;
+
+    color:
+        #9ba5b4;
+
+    font-size:
+        9px;
+}
+
 .main-weather strong {
+    display:
+        block;
+
     color:
         #172136;
 
     font-size:
-        39px;
+        38px;
 
     font-weight:
-        800;
+        850;
 
     white-space:
         nowrap;
@@ -516,7 +805,10 @@ DETAIL CARD
         32px;
 
     background:
-        rgba(255, 255, 255, 0.97);
+        rgba(255,
+            255,
+            255,
+            0.97);
 
     border:
         1px solid #e0e6ee;
@@ -525,14 +817,14 @@ DETAIL CARD
         22px;
 
     box-shadow:
-        0 14px 40px rgba(40, 55, 80, 0.055);
-
-    box-sizing:
-        border-box;
+        0 14px 40px rgba(40,
+            55,
+            80,
+            0.055);
 }
 
 /* ============================================================
-CURRENT WEATHER
+CURRENT
 ============================================================ */
 
 .current-weather {
@@ -541,7 +833,8 @@ CURRENT WEATHER
 
     grid-template-columns:
         repeat(2,
-            minmax(0, 1fr));
+            minmax(0,
+                1fr));
 
     gap:
         16px;
@@ -581,13 +874,10 @@ CURRENT WEATHER
 
     font-size:
         22px;
-
-    font-weight:
-        750;
 }
 
 /* ============================================================
-WEATHER DETAILS
+DETAILS
 ============================================================ */
 
 .weather-details {
@@ -596,20 +886,14 @@ WEATHER DETAILS
 
     grid-template-columns:
         repeat(5,
-            minmax(0, 1fr));
+            minmax(0,
+                1fr));
 
     gap:
         14px;
 }
 
-/* ============================================================
-INFO CARD
-============================================================ */
-
 .info-card {
-    min-width:
-        0;
-
     padding:
         23px 15px;
 
@@ -627,11 +911,8 @@ INFO CARD
 }
 
 .icon {
-    display:
-        inline-block;
-
     font-size:
-        26px;
+        27px;
 }
 
 .info-card p {
@@ -652,11 +933,35 @@ INFO CARD
     font-size:
         15px;
 
-    font-weight:
-        750;
-
     white-space:
         nowrap;
+}
+
+/* ============================================================
+API ERROR
+============================================================ */
+
+.api-error-message {
+    margin-top:
+        16px;
+
+    padding:
+        13px 16px;
+
+    background:
+        #fff8ec;
+
+    color:
+        #907445;
+
+    border:
+        1px solid #f0dfba;
+
+    border-radius:
+        11px;
+
+    font-size:
+        11px;
 }
 
 /* ============================================================
@@ -684,23 +989,18 @@ NOT FOUND
 }
 
 .not-found-city h1 {
-    margin:
-        16px 0 8px;
-
     color:
         #263249;
 }
 
 .not-found-city p {
-    margin: 0;
-
     color:
         #929cab;
 }
 
 .not-found-city button {
     margin-top:
-        22px;
+        20px;
 
     padding:
         11px 18px;
@@ -711,8 +1011,7 @@ NOT FOUND
     color:
         white;
 
-    border:
-        0;
+    border: 0;
 
     border-radius:
         10px;
@@ -729,7 +1028,8 @@ RESPONSIVE
     .weather-details {
         grid-template-columns:
             repeat(3,
-                minmax(0, 1fr));
+                minmax(0,
+                    1fr));
     }
 }
 
@@ -747,7 +1047,8 @@ RESPONSIVE
     .weather-details {
         grid-template-columns:
             repeat(2,
-                minmax(0, 1fr));
+                minmax(0,
+                    1fr));
     }
 }
 
@@ -775,6 +1076,14 @@ RESPONSIVE
     .detail-page {
         padding:
             20px 12px 40px;
+    }
+
+    .detail-toolbar {
+        align-items:
+            flex-start;
+
+        flex-direction:
+            column;
     }
 
     .detail-header h1 {
