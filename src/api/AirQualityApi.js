@@ -126,7 +126,9 @@ export const getAirQuality = async (lat, lon) => {
   } catch (error) {
     console.error('[Open-Meteo 대기질 API 오류]', error)
 
-    throw new Error('대기질 정보를 불러오지 못했습니다.')
+    throw new Error('대기질 정보를 불러오지 못했습니다.', {
+      cause: error,
+    })
   }
 }
 

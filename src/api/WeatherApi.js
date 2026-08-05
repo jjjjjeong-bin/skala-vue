@@ -173,13 +173,9 @@ export const getWeather = async (city) => {
     const response = await WeatherApi.get('/weather', {
       params: {
         lat: city.lat,
-
         lon: city.lon,
-
         appid: API_KEY,
-
         units: 'metric',
-
         lang: 'kr',
       },
     })
@@ -188,7 +184,9 @@ export const getWeather = async (city) => {
   } catch (error) {
     console.error('[현재 날씨 API 오류]', error)
 
-    throw new Error(getApiErrorMessage(error))
+    throw new Error(getApiErrorMessage(error), {
+      cause: error,
+    })
   }
 }
 
