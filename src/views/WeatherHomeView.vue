@@ -76,7 +76,7 @@ const favoriteIds =
 const showFavoritesOnly =
     ref(false)
 
-const isLoading =
+const isUpdating =
     ref(false)
 
 const apiError =
@@ -117,7 +117,8 @@ const convertTemperature = (
 // ============================================================
 
 const loadWeather = async () => {
-    isLoading.value = true
+    // 화면을 막지 않고 백그라운드에서 업데이트
+    isUpdating.value = true
 
     apiError.value = ''
 
@@ -127,6 +128,8 @@ const loadWeather = async () => {
                 weatherData,
             )
 
+        // API 호출이 완료되면
+        // Mock 데이터를 실시간 데이터로 교체
         weatherList.value =
             result
 
@@ -152,14 +155,10 @@ const loadWeather = async () => {
         apiError.value =
             '실시간 날씨 데이터를 불러오지 못했습니다. API Key와 인터넷 연결을 확인해 주세요.'
 
-        weatherList.value =
-            weatherData.map(
-                (item) => ({
-                    ...item,
-                }),
-            )
+        // API 실패 시에도 기존 Mock 데이터 유지
+        // weatherList를 다시 초기화할 필요 없음
     } finally {
-        isLoading.value =
+        isUpdating.value =
             false
     }
 }
@@ -1150,18 +1149,6 @@ onMounted(() => {
             <WeatherStatusBar :selected-city-info="selectedCityInfo" :city-count="weatherList.length"
                 :favorite-count="favoriteIds.length" :temperature-symbol="temperatureSymbol" />
 
-            <div v-if="isLoading" class="loading-overlay">
-                <div class="loading-box">
-                    <span>
-                        🌤️
-                    </span>
-
-                    <strong>
-                        전국 실시간 날씨를 불러오는 중입니다...
-                    </strong>
-                </div>
-            </div>
-
         </main>
     </div>
 </template>
@@ -1781,63 +1768,6 @@ onMounted(() => {
 
 .weather-list-section {
     margin-bottom: 20px;
-}
-
-/* LOADING */
-
-.loading-overlay {
-    position: fixed;
-
-    inset: 0;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    z-index: 9999;
-
-    background:
-        rgba(244,
-            247,
-            251,
-            0.68);
-
-    backdrop-filter:
-        blur(3px);
-}
-
-.loading-box {
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    padding: 20px 25px;
-
-    background: white;
-
-    border: 1px solid #e0e6ee;
-
-    border-radius: 16px;
-
-    box-shadow:
-        0 15px 40px rgba(40,
-            55,
-            80,
-            0.15);
-}
-
-.loading-box span {
-    font-size: 25px;
-}
-
-.loading-box strong {
-    color: #536176;
-
-    font-size: 13px;
 }
 
 /* RESPONSIVE */

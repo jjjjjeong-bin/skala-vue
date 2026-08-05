@@ -6,96 +6,68 @@ import {
 </script>
 
 <template>
-  <div class="app">
-    <!-- ==================================================
-        HEADER
-        =================================================== -->
-    <header class="app-header">
-      <div class="app-header-inner">
-
-        <!-- 로고 -->
+  <div class="app-shell">
+    <!-- =========================================================
+    NAVIGATION
+    ========================================================== -->
+    <header class="navigation">
+      <div class="navigation-inner">
+        <!-- LOGO -->
         <RouterLink to="/weather" class="brand">
           <span class="brand-icon">
             ☀️
           </span>
 
-          <span class="brand-text">
+          <strong>
             Weather
-          </span>
+          </strong>
         </RouterLink>
 
-        <!-- 네비게이션 -->
-        <nav class="navigation">
-
+        <!-- MENU -->
+        <nav class="nav-menu">
           <RouterLink to="/weather" class="nav-link">
             날씨 대시보드
           </RouterLink>
 
-          <RouterLink to="/weather/about" class="nav-link">
-            서비스 소개
+          <RouterLink to="/running" class="nav-link">
+            러닝 점수
           </RouterLink>
 
+          <RouterLink to="/about" class="nav-link">
+            서비스 소개
+          </RouterLink>
         </nav>
       </div>
     </header>
 
-    <!-- ==================================================
-        ROUTER VIEW
-        =================================================== -->
-    <main class="app-content">
+    <!-- =========================================================
+    ROUTER VIEW
+    ========================================================== -->
+    <main class="router-content">
       <RouterView />
     </main>
   </div>
 </template>
 
-<style scoped>
+<style>
 /* ============================================================
 GLOBAL RESET
 ============================================================ */
 
-:global(html) {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-}
-
-:global(body) {
+html,
+body,
+#app {
   width: 100%;
   min-width: 320px;
-  min-height: 100vh;
-
+  min-height: 100%;
   margin: 0;
   padding: 0;
-
-  background: #f4f7fb;
 }
 
-:global(#app) {
-  width: 100%;
-  max-width: none !important;
-  min-height: 100vh;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  text-align: left !important;
-}
-
-:global(*) {
-  box-sizing: border-box;
-}
-
-/* ============================================================
-APP
-============================================================ */
-
-.app {
-  width: 100%;
+body {
   min-height: 100vh;
 
   background: #f4f7fb;
-
-  color: #202b3d;
 
   font-family:
     Pretendard,
@@ -105,42 +77,56 @@ APP
     sans-serif;
 }
 
-/* ============================================================
-HEADER
-============================================================ */
-
-.app-header {
+#app {
   width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
 
-  background:
-    rgba(255, 255, 255, 0.96);
-
-  border-bottom:
-    1px solid #e3e8ef;
-
-  box-shadow:
-    0 4px 18px rgba(40, 55, 80, 0.035);
+* {
+  box-sizing: border-box;
 }
 
 /* ============================================================
-중요
-상단도 대시보드와 동일한 최대 폭 사용
+APP
 ============================================================ */
 
-.app-header-inner {
-  width:
-    min(1680px,
-      calc(100vw - 84px));
+.app-shell {
+  width: 100%;
+  min-height: 100vh;
+}
 
-  min-height: 82px;
+/* ============================================================
+NAVIGATION
+============================================================ */
 
-  margin: 0 auto;
+.navigation {
+  position: relative;
+  z-index: 100;
 
+  width: 100%;
+
+  background: rgba(255, 255, 255, 0.96);
+
+  border-bottom: 1px solid #e5eaf1;
+}
+
+/*
+페이지 콘텐츠와 동일한 기준으로
+가운데 정렬
+*/
+.navigation-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
 
-  gap: 30px;
+  width: min(1680px,
+      calc(100% - 84px));
+
+  min-height: 90px;
+
+  margin: 0 auto;
 }
 
 /* ============================================================
@@ -151,29 +137,27 @@ BRAND
   display: inline-flex;
   align-items: center;
 
-  gap: 7px;
+  gap: 8px;
 
-  color: #263249;
+  color: #1c2940;
 
   text-decoration: none;
 }
 
 .brand-icon {
-  font-size: 21px;
+  font-size: 23px;
 }
 
-.brand-text {
+.brand strong {
   font-size: 22px;
   font-weight: 850;
-
-  letter-spacing: -0.6px;
 }
 
 /* ============================================================
-NAVIGATION
+MENU
 ============================================================ */
 
-.navigation {
+.nav-menu {
   display: flex;
   align-items: center;
 
@@ -185,78 +169,91 @@ NAVIGATION
   align-items: center;
   justify-content: center;
 
-  min-height: 46px;
+  min-height: 52px;
 
-  padding: 0 18px;
+  padding: 0 20px;
 
-  color: #8490a2;
+  color: #8290a5;
 
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 14px;
 
   text-decoration: none;
 
   font-size: 13px;
   font-weight: 750;
 
-  transition: 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
 }
 
 .nav-link:hover {
-  color: #5271df;
-  background: #f3f6ff;
+  background: #f5f7fc;
+
+  color: #4e6edb;
 }
 
 .nav-link.router-link-active {
-  color: #5271df;
-
   background: #edf2ff;
 
-  border-color: #5271df;
+  color: #4e6fdf;
+
+  border-color: #5374e5;
 }
 
 /* ============================================================
-CONTENT
+ROUTER
 ============================================================ */
 
-.app-content {
+.router-content {
   width: 100%;
-  min-width: 0;
 }
 
 /* ============================================================
 RESPONSIVE
 ============================================================ */
 
-@media (max-width: 1050px) {
-  .app-header-inner {
-    width:
-      calc(100vw - 56px);
+@media (max-width: 900px) {
+  .navigation-inner {
+    width: calc(100% - 40px);
+  }
+
+  .nav-link {
+    padding: 0 13px;
+
+    font-size: 12px;
   }
 }
 
 @media (max-width: 680px) {
-  .app-header-inner {
-    width:
-      calc(100vw - 24px);
+  .navigation-inner {
+    flex-direction: column;
 
-    min-height: 70px;
+    align-items: stretch;
+
+    gap: 12px;
+
+    width: calc(100% - 24px);
+
+    padding: 15px 0;
   }
 
-  .brand-text {
-    font-size: 19px;
+  .brand {
+    justify-content: center;
   }
 
-  .navigation {
-    gap: 3px;
+  .nav-menu {
+    width: 100%;
   }
 
   .nav-link {
-    min-height: 40px;
+    flex: 1;
 
-    padding: 0 11px;
+    padding: 0 8px;
 
-    font-size: 11px;
+    text-align: center;
   }
 }
 </style>
