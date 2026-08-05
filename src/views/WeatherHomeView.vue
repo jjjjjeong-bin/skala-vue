@@ -70,8 +70,74 @@ const sortOption =
 const selectedCityId =
     ref(null)
 
+// ============================================================
+// 즐겨찾기 localStorage
+//
+// 새로고침하거나 브라우저를 다시 열어도
+// 사용자가 저장한 즐겨찾기를 유지합니다.
+// ============================================================
+
+const FAVORITES_STORAGE_KEY =
+    'weather-favorite-ids'
+
+const loadFavoriteIds = () => {
+    if (
+        typeof window ===
+        'undefined'
+    ) {
+        return []
+    }
+
+    try {
+        const savedFavorites =
+            window.localStorage.getItem(
+                FAVORITES_STORAGE_KEY,
+            )
+
+        if (!savedFavorites) {
+            return []
+        }
+
+        const parsedFavorites =
+            JSON.parse(
+                savedFavorites,
+            )
+
+        if (
+            !Array.isArray(
+                parsedFavorites,
+            )
+        ) {
+            return []
+        }
+
+        // 현재 weatherData에 실제로 존재하는 ID만 복원
+        const validIds =
+            new Set(
+                weatherData.map(
+                    (item) =>
+                        item.id,
+                ),
+            )
+
+        return parsedFavorites.filter(
+            (id) =>
+                validIds.has(id),
+        )
+    } catch (error) {
+        console.error(
+            '즐겨찾기 정보를 불러오지 못했습니다:',
+            error,
+        )
+
+        return []
+    }
+}
+
 const favoriteIds =
-    ref([])
+    ref(
+        loadFavoriteIds(),
+    )
 
 const showFavoritesOnly =
     ref(false)
@@ -668,6 +734,43 @@ const toggleUnit = () => {
 }
 
 // ============================================================
+// 즐겨찾기 localStorage 저장
+//
+// favoriteIds가 추가/삭제될 때마다 자동 저장됩니다.
+// ============================================================
+
+watch(
+    favoriteIds,
+
+    (newFavoriteIds) => {
+        if (
+            typeof window ===
+            'undefined'
+        ) {
+            return
+        }
+
+        try {
+            window.localStorage.setItem(
+                FAVORITES_STORAGE_KEY,
+                JSON.stringify(
+                    newFavoriteIds,
+                ),
+            )
+        } catch (error) {
+            console.error(
+                '즐겨찾기 정보를 저장하지 못했습니다:',
+                error,
+            )
+        }
+    },
+
+    {
+        deep: true,
+    },
+)
+
+// ============================================================
 // watch
 // ============================================================
 
@@ -768,9 +871,9 @@ onMounted(() => {
                             ({{ temperatureSymbol }})
                         </strong>
 
-                        <button @click="toggleUnit">
-                            단위변경
-                        </button>
+                        <el-button class="unit-change-button" size="small" type="primary" round @click="toggleUnit">
+                            🌡️ 단위변경
+                        </el-button>
                     </div>
 
                     <div class="header-stats">
@@ -803,21 +906,8 @@ onMounted(() => {
             API 오류
             =================================================== -->
 
-            <div v-if="apiError" class="api-warning">
-                <span>
-                    ⚠️
-                </span>
-
-                <div>
-                    <strong>
-                        실시간 날씨 데이터를 일부 불러오지 못했습니다.
-                    </strong>
-
-                    <p>
-                        {{ apiError }}
-                    </p>
-                </div>
-            </div>
+            <el-alert v-if="apiError" class="api-warning element-api-alert" title="실시간 날씨 데이터를 일부 불러오지 못했습니다."
+                :description="apiError" type="warning" show-icon :closable="false" />
 
             <!-- ==================================================
             상단
@@ -846,22 +936,20 @@ onMounted(() => {
 
                     <div class="search-row">
 
-                        <div class="search-input">
-                            <span>
+                        <el-input v-model="searchQuery" class="search-input element-search-input" size="large" clearable
+                            placeholder="지역 이름을 입력하세요. 예) 서울, 부산, 제주" @keyup.enter="searchCity">
+                            <template #prefix>
                                 🔍
-                            </span>
+                            </template>
+                        </el-input>
 
-                            <input v-model="searchQuery" type="text" placeholder="지역 이름을 입력하세요. 예) 서울, 부산, 제주"
-                                @keyup.enter="searchCity" />
-                        </div>
+                        <el-button class="search-button" type="primary" size="large" round @click="searchCity">
+                            🔍 검색
+                        </el-button>
 
-                        <button class="search-button" @click="searchCity">
-                            검색
-                        </button>
-
-                        <button class="reset-button" @click="resetFilter">
+                        <el-button class="reset-button" size="large" plain round @click="resetFilter">
                             ↻ 초기화
-                        </button>
+                        </el-button>
                     </div>
 
                     <div class="current-search">
@@ -870,18 +958,17 @@ onMounted(() => {
                                 현재 검색
                             </span>
 
-                            <strong>
+                            <el-tag class="current-search-tag" type="primary" effect="light" round size="small">
                                 {{
                                     searchQuery ||
                                     '전체 지역'
                                 }}
-                            </strong>
+                            </el-tag>
                         </div>
 
-                        <span class="result-count">
-                            {{ sortedWeatherList.length }}
-                            개 결과
-                        </span>
+                        <el-tag class="result-count-tag" type="success" effect="plain" round size="small">
+                            {{ sortedWeatherList.length }}개 결과
+                        </el-tag>
                     </div>
 
                     <div class="filter-row">
@@ -891,26 +978,23 @@ onMounted(() => {
                                 날씨 상태
                             </span>
 
-                            <div class="filter-buttons">
-
-                                <button v-for="status in [
+                            <el-radio-group v-model="selectedStatus" class="filter-buttons element-status-filter"
+                                size="small">
+                                <el-radio-button v-for="status in [
                                     '전체',
                                     '맑음',
                                     '비',
                                     '구름',
                                     '눈',
-                                ]" :key="status" class="filter-button" :class="{
-                                    active:
-                                        selectedStatus ===
-                                        status,
-                                }" @click="
-                                    selectedStatus =
-                                    status
-                                    ">
+                                ]" :key="status" :value="status">
+                                    <span v-if="status === '전체'">🌏</span>
+                                    <span v-else-if="status === '맑음'">☀️</span>
+                                    <span v-else-if="status === '비'">🌧️</span>
+                                    <span v-else-if="status === '구름'">☁️</span>
+                                    <span v-else>❄️</span>
                                     {{ status }}
-                                </button>
-
-                            </div>
+                                </el-radio-button>
+                            </el-radio-group>
                         </div>
 
                         <div class="right-filters">
@@ -920,19 +1004,14 @@ onMounted(() => {
                                     즐겨찾기
                                 </span>
 
-                                <button class="favorite-filter-button" :class="{
-                                    active:
-                                        showFavoritesOnly,
-                                }" @click="
-                                    toggleFavoritesOnly
-                                ">
-                                    {{
-                                        showFavoritesOnly
-                                            ? '★'
-                                            : '☆'
-                                    }}
-                                    즐겨찾기만
-                                </button>
+                                <div class="favorite-switch-control">
+                                    <el-switch :model-value="showFavoritesOnly" class="favorite-switch" inline-prompt
+                                        active-text="★" inactive-text="☆" size="large" @change="toggleFavoritesOnly" />
+
+                                    <span class="favorite-switch-text">
+                                        즐겨찾기만
+                                    </span>
+                                </div>
                             </div>
 
                             <div class="sort-filter">
@@ -941,23 +1020,16 @@ onMounted(() => {
                                     정렬 기준
                                 </label>
 
-                                <select v-model="sortOption">
-                                    <option value="default">
-                                        기본 순서
-                                    </option>
+                                <el-select v-model="sortOption" class="element-sort-select" placeholder="정렬 기준"
+                                    size="large">
+                                    <el-option label="기본 순서" value="default" />
 
-                                    <option value="high">
-                                        기온 높은 순
-                                    </option>
+                                    <el-option label="기온 높은 순" value="high" />
 
-                                    <option value="low">
-                                        기온 낮은 순
-                                    </option>
+                                    <el-option label="기온 낮은 순" value="low" />
 
-                                    <option value="name">
-                                        지역 이름순
-                                    </option>
-                                </select>
+                                    <el-option label="지역 이름순" value="name" />
+                                </el-select>
                             </div>
 
                         </div>
@@ -1122,14 +1194,8 @@ onMounted(() => {
             </section>
 
             <!-- ==================================================
-            지도
-            =================================================== -->
-
-            <WeatherMap class="weather-map-section" :weather-list="weatherList" :selected-city-id="selectedCityId"
-                @select-city="selectCity" />
-
-            <!-- ==================================================
             지역 카드
+            검색/요약 바로 아래에 지역별 날씨 카드 배치
             =================================================== -->
 
             <section class="panel weather-list-section">
@@ -1141,6 +1207,14 @@ onMounted(() => {
                     @reset="resetFilter" @toggle-favorites="toggleFavoritesOnly" />
 
             </section>
+
+            <!-- ==================================================
+            지도
+            지역별 날씨 카드 아래, 페이지 하단에 배치
+            =================================================== -->
+
+            <WeatherMap class="weather-map-section" :weather-list="weatherList" :selected-city-id="selectedCityId"
+                @select-city="selectCity" />
 
             <!-- ==================================================
             상태 바
@@ -1849,6 +1923,191 @@ onMounted(() => {
     .summary-grid {
         grid-template-columns:
             1fr;
+    }
+}
+
+
+/* ============================================================
+Element Plus
+화면 배치/순서는 그대로 유지하고 조작 UI만 Element Plus로 강조
+============================================================ */
+
+/* 검색창: Element Plus wrapper와 clear 아이콘을 그대로 살림 */
+:deep(.element-search-input .el-input__wrapper) {
+    min-height: 46px;
+    padding: 0 16px;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow:
+        0 0 0 1px #d9e1ec inset,
+        0 5px 14px rgba(43, 58, 82, 0.04);
+    transition: 0.2s;
+}
+
+:deep(.element-search-input .el-input__wrapper:hover) {
+    box-shadow:
+        0 0 0 1px #aebdef inset,
+        0 7px 18px rgba(82, 113, 223, 0.08);
+}
+
+:deep(.element-search-input .el-input__wrapper.is-focus) {
+    box-shadow:
+        0 0 0 1px var(--el-color-primary) inset,
+        0 0 0 4px rgba(64, 158, 255, 0.11);
+}
+
+:deep(.element-search-input .el-input__inner) {
+    color: #29354b;
+    font-size: 13px;
+}
+
+:deep(.element-search-input .el-input__prefix-inner) {
+    margin-right: 5px;
+    font-size: 15px;
+}
+
+/* 검색/초기화: Element Plus의 round/primary/plain 스타일 노출 */
+.search-button.el-button,
+.reset-button.el-button {
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.search-button.el-button--primary {
+    box-shadow: 0 7px 16px rgba(64, 158, 255, 0.22);
+}
+
+.reset-button.el-button:hover {
+    transform: translateY(-1px);
+}
+
+.unit-change-button.el-button {
+    margin-left: 0;
+    font-weight: 750;
+    box-shadow: 0 5px 12px rgba(64, 158, 255, 0.16);
+}
+
+/* 현재 검색/결과를 Element Plus Tag로 명확하게 표시 */
+:deep(.current-search-tag) {
+    font-weight: 700;
+}
+
+:deep(.result-count-tag) {
+    font-weight: 700;
+}
+
+/* 날씨 상태: Element Plus Radio Button 스타일을 살림 */
+.element-status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+:deep(.element-status-filter .el-radio-button) {
+    margin: 0;
+}
+
+:deep(.element-status-filter .el-radio-button__inner) {
+    min-height: 34px;
+    padding: 8px 12px;
+    background: #ffffff;
+    color: #69768a;
+    border: 1px solid #dfe5ec !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    font-size: 11px;
+    transition: 0.2s;
+}
+
+:deep(.element-status-filter .el-radio-button__inner:hover) {
+    color: var(--el-color-primary);
+    border-color: #a9c6f7 !important;
+    background: #f4f8ff;
+}
+
+:deep(.element-status-filter .el-radio-button__original-radio:checked + .el-radio-button__inner) {
+    background: var(--el-color-primary);
+    color: #ffffff;
+    border-color: var(--el-color-primary) !important;
+    box-shadow: 0 6px 14px rgba(64, 158, 255, 0.2) !important;
+}
+
+/* 즐겨찾기: 버튼 대신 Element Plus Switch */
+.favorite-switch-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+}
+
+:deep(.favorite-switch) {
+    --el-switch-on-color: #e6a23c;
+    --el-switch-off-color: #c7cfda;
+}
+
+:deep(.favorite-switch .el-switch__core) {
+    min-width: 52px;
+}
+
+.favorite-switch-text {
+    color: #68758a;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* 정렬: Element Plus Select의 floating dropdown 스타일 유지 */
+:deep(.element-sort-select) {
+    width: 155px;
+}
+
+:deep(.element-sort-select .el-select__wrapper) {
+    min-height: 40px;
+    padding: 0 12px;
+    background: #ffffff;
+    border-radius: 11px;
+    box-shadow:
+        0 0 0 1px #dce3eb inset,
+        0 4px 12px rgba(43, 58, 82, 0.03);
+}
+
+:deep(.element-sort-select .el-select__wrapper:hover) {
+    box-shadow: 0 0 0 1px #a9c6f7 inset;
+}
+
+:deep(.element-sort-select .el-select__wrapper.is-focused) {
+    box-shadow:
+        0 0 0 1px var(--el-color-primary) inset,
+        0 0 0 4px rgba(64, 158, 255, 0.1);
+}
+
+/* API 에러: Element Plus Alert */
+:deep(.element-api-alert) {
+    margin-bottom: 20px;
+    border: 1px solid #f3d19e;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(230, 162, 60, 0.06);
+}
+
+:deep(.element-api-alert .el-alert__title) {
+    font-weight: 800;
+}
+
+@media (max-width: 680px) {
+    :deep(.element-sort-select) {
+        width: 100%;
+    }
+
+    .element-status-filter {
+        width: 100%;
+    }
+
+    .favorite-switch-control {
+        justify-content: space-between;
+        width: 100%;
     }
 }
 </style>

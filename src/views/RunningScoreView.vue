@@ -1048,9 +1048,8 @@ onMounted(() => {
             <!-- =====================================================
             ERROR
             ====================================================== -->
-            <div v-if="loadError" class="error-message">
-                ⚠️ {{ loadError }}
-            </div>
+            <el-alert v-if="loadError" class="error-message" :title="loadError" type="warning" show-icon
+                :closable="false" />
 
             <!-- =====================================================
             핵심 수정:
@@ -1087,11 +1086,11 @@ onMounted(() => {
                                 시·도
                             </label>
 
-                            <select id="running-region" v-model="selectedRegionId" @change="changeRegion">
-                                <option v-for="region in RegionData" :key="region.id" :value="region.id">
-                                    {{ region.name }}
-                                </option>
-                            </select>
+                            <el-select id="running-region" v-model="selectedRegionId" class="region-select" size="large"
+                                placeholder="시·도를 선택하세요" @change="changeRegion">
+                                <el-option v-for="region in RegionData" :key="region.id" :label="region.name"
+                                    :value="region.id" />
+                            </el-select>
                         </div>
 
                         <!-- 시·군 -->
@@ -1100,11 +1099,11 @@ onMounted(() => {
                                 시·군
                             </label>
 
-                            <select id="running-city" v-model="selectedCityName" @change="changeCity">
-                                <option v-for="city in availableCities" :key="city.name" :value="city.name">
-                                    {{ city.name }}
-                                </option>
-                            </select>
+                            <el-select id="running-city" v-model="selectedCityName" class="region-select" size="large"
+                                placeholder="시·군을 선택하세요" @change="changeCity">
+                                <el-option v-for="city in availableCities" :key="city.name" :label="city.name"
+                                    :value="city.name" />
+                            </el-select>
                         </div>
 
                         <!-- 구 -->
@@ -1113,30 +1112,21 @@ onMounted(() => {
                                 구
                             </label>
 
-                            <select id="running-district" v-model="selectedDistrictName" :disabled="availableDistricts.length === 0
-                                ">
-                                <option v-if="
-                                    availableDistricts.length === 0
-                                " value="">
-                                    구 선택 없음
-                                </option>
-
-                                <option v-for="district in availableDistricts" :key="district" :value="district">
-                                    {{ district }}
-                                </option>
-                            </select>
+                            <el-select id="running-district" v-model="selectedDistrictName" class="region-select"
+                                size="large" :disabled="availableDistricts.length === 0" :placeholder="availableDistricts.length === 0
+                                    ? '구 선택 없음'
+                                    : '구를 선택하세요'
+                                    ">
+                                <el-option v-for="district in availableDistricts" :key="district" :label="district"
+                                    :value="district" />
+                            </el-select>
                         </div>
 
                         <!-- 조회 -->
-                        <button class="region-search-button" :disabled="detailedRegionLoading" @click="
-                            searchDetailedRunningWeather
-                        ">
-                            {{
-                                detailedRegionLoading
-                                    ? '조회 중...'
-                                    : '🏃 러닝 점수 조회'
-                            }}
-                        </button>
+                        <el-button class="region-search-button" type="primary" size="large" round
+                            :loading="detailedRegionLoading" @click="searchDetailedRunningWeather">
+                            🏃 러닝 점수 조회
+                        </el-button>
                     </div>
 
                     <div class="selected-region-path">
@@ -1144,14 +1134,13 @@ onMounted(() => {
                             현재 선택
                         </span>
 
-                        <strong>
+                        <el-tag class="selected-region-tag" type="primary" effect="light" round>
                             {{ selectedLocationLabel }}
-                        </strong>
+                        </el-tag>
                     </div>
 
-                    <div v-if="detailedRegionError" class="region-error">
-                        ⚠️ {{ detailedRegionError }}
-                    </div>
+                    <el-alert v-if="detailedRegionError" class="region-error" :title="detailedRegionError" type="error"
+                        show-icon :closable="false" />
 
                     <!-- 기존 17개 시·도 빠른 선택 유지 -->
                     <div class="quick-region-area">
@@ -1160,14 +1149,15 @@ onMounted(() => {
                         </span>
 
                         <div class="region-selector">
-                            <button v-for="city in weatherList" :key="city.id" class="region-button" :class="{
-                                active:
+                            <el-button v-for="city in weatherList" :key="city.id" class="region-button" :type="!detailedWeather &&
+                                selectedCityId === city.id
+                                ? 'primary'
+                                : 'default'
+                                " :plain="!(
                                     !detailedWeather &&
-                                    selectedCityId ===
-                                    city.id,
-                            }" @click="
-                                selectCity(city)
-                                ">
+                                    selectedCityId === city.id
+                                )
+                                    " round @click="selectCity(city)">
                                 <span>
                                     {{
                                         getWeatherIcon(
@@ -1177,7 +1167,7 @@ onMounted(() => {
                                 </span>
 
                                 {{ city.name }}
-                            </button>
+                            </el-button>
                         </div>
                     </div>
                 </section>
@@ -1730,35 +1720,18 @@ REGION
 }
 
 .region-button {
-    padding: 9px 13px;
+    margin: 0 !important;
 
-    background: #f7f9fc;
+    min-height: 36px;
 
-    color: #69778b;
-
-    border: 1px solid #dfe5ec;
-    border-radius: 10px;
-
-    cursor: pointer;
+    padding: 0 14px;
 
     font-size: 11px;
     font-weight: 700;
-
-    transition: 0.2s;
 }
 
-.region-button:hover {
-    background: #eef2ff;
-
-    color: #5271df;
-}
-
-.region-button.active {
-    background: #5271df;
-
-    color: white;
-
-    border-color: #5271df;
+.region-button span {
+    margin-right: 3px;
 }
 
 /* ============================================================
@@ -1805,72 +1778,67 @@ ANALYSIS
     font-weight: 800;
 }
 
-.select-group select {
+.region-select {
     width: 100%;
-    height: 46px;
+}
 
-    padding: 0 13px;
+.select-group :deep(.el-select__wrapper) {
+    min-height: 46px;
 
-    background: #f8fafe;
+    padding: 0 14px;
 
-    color: #344158;
-
-    border:
-        1px solid #dfe5ec;
+    background: #ffffff;
 
     border-radius: 11px;
 
-    outline: none;
+    box-shadow:
+        0 0 0 1px #dfe5ec inset;
+
+    transition:
+        box-shadow 0.2s,
+        background 0.2s;
+}
+
+.select-group :deep(.el-select__wrapper:hover) {
+    box-shadow:
+        0 0 0 1px #9eb0ef inset;
+}
+
+.select-group :deep(.el-select__wrapper.is-focused) {
+    box-shadow:
+        0 0 0 1px #5271df inset,
+        0 0 0 3px rgba(82, 113, 223, 0.1);
+}
+
+.select-group :deep(.el-select__selected-item) {
+    color: #344158;
 
     font-size: 12px;
+    font-weight: 650;
 }
 
-.select-group select:focus {
-    border-color: #6f89e8;
-
-    box-shadow:
-        0 0 0 3px rgba(82,
-            113,
-            223,
-            0.09);
-}
-
-.select-group select:disabled {
+.select-group :deep(.el-select.is-disabled .el-select__wrapper) {
     background: #f1f3f6;
 
-    color: #a2aab7;
-
-    cursor: not-allowed;
+    box-shadow:
+        0 0 0 1px #e4e8ee inset;
 }
 
 .region-search-button {
+    min-width: 150px;
     height: 46px;
 
+    margin: 0 !important;
+
     padding: 0 20px;
-
-    background: #5271df;
-
-    color: white;
-
-    border: 0;
-    border-radius: 11px;
-
-    cursor: pointer;
 
     font-size: 11px;
     font-weight: 800;
 
     white-space: nowrap;
-}
 
-.region-search-button:hover:not(:disabled) {
-    background: #405dcc;
-}
-
-.region-search-button:disabled {
-    opacity: 0.65;
-
-    cursor: wait;
+    box-shadow:
+        0 7px 18px rgba(82, 113, 223, 0.18);
 }
 
 .selected-region-path {
@@ -1894,27 +1862,27 @@ ANALYSIS
     font-size: 9px;
 }
 
-.selected-region-path strong {
-    color: #56657a;
+.selected-region-tag {
+    font-weight: 700;
+}
 
-    font-size: 11px;
+.selected-region-path :deep(.el-tag) {
+    height: 27px;
+
+    padding: 0 11px;
+
+    border-radius: 999px;
+
+    font-size: 10px;
 }
 
 .region-error {
     margin-top: 12px;
+}
 
-    padding: 11px 13px;
-
-    background: #fff1f1;
-
-    color: #d55757;
-
-    border:
-        1px solid #f3c5c5;
-
-    border-radius: 10px;
-
+.region-error :deep(.el-alert__title) {
     font-size: 10px;
+    font-weight: 700;
 }
 
 .quick-region-area {
@@ -2266,16 +2234,12 @@ ERROR
 .error-message {
     margin-bottom: 18px;
 
-    padding: 15px 18px;
-
-    background: #fff8e8;
-
-    color: #98742c;
-
-    border: 1px solid #f1db9d;
     border-radius: 12px;
+}
 
+.error-message :deep(.el-alert__title) {
     font-size: 12px;
+    font-weight: 700;
 }
 
 /* ============================================================
