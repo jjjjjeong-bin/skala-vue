@@ -1,15 +1,23 @@
 <script setup>
-import WeatherCard from './WeatherCard.vue'
+import WeatherCard
+    from './WeatherCard.vue'
 
 defineProps({
     weatherList: Array,
-    selectedCityId: [String, null],
+
+    selectedCityId: [
+        String,
+        null,
+    ],
+
     favoriteIds: Array,
-    temperatureSymbol: String,
+
     showFavoritesOnly: Boolean,
+
     searchQuery: String,
-    convertTemperature: Function,
+
     getWeatherIcon: Function,
+
     getWeatherDescription: Function,
 })
 
@@ -27,7 +35,9 @@ const emit = defineEmits([
         <div class="weather-heading">
             <div>
                 <div class="title-row">
-                    <span>03</span>
+                    <span>
+                        03
+                    </span>
 
                     <div>
                         <h2>
@@ -50,21 +60,19 @@ const emit = defineEmits([
                     <strong>
                         {{ weatherList.length }}
                     </strong>
+
                     개 도시 표시 중
                 </div>
             </div>
         </div>
 
         <div class="weather-grid">
-            <WeatherCard v-for="item in weatherList" :key="item.id" :item="item" :selected="selectedCityId === item.id
+            <WeatherCard v-for="item in weatherList" :key="item.id" :item="item" :selected="selectedCityId ===
+                item.id
                 " :favorite="favoriteIds.includes(
                     item.id
                 )
-                    " :temperature-symbol="temperatureSymbol
-                        " :converted-temp="convertTemperature(
-                        item.temp
-                    )
-                        " :weather-icon="getWeatherIcon(
+                    " :weather-icon="getWeatherIcon(
                         item.status
                     )
                         " :description="getWeatherDescription(
@@ -88,7 +96,9 @@ const emit = defineEmits([
                         " />
         </div>
 
-        <div v-if="weatherList.length === 0" class="empty-state">
+        <div v-if="
+            weatherList.length === 0
+        " class="empty-state">
             <div>
                 {{
                     showFavoritesOnly
@@ -113,12 +123,16 @@ const emit = defineEmits([
             </p>
 
             <button v-if="showFavoritesOnly" @click="
-                emit('toggle-favorites')
+                emit(
+                    'toggle-favorites'
+                )
                 ">
                 전체 도시 보기
             </button>
 
-            <button v-else @click="emit('reset')">
+            <button v-else @click="
+                emit('reset')
+                ">
                 전체 도시 보기
             </button>
         </div>

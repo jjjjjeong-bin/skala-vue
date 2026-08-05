@@ -8,6 +8,7 @@ import {
 
 import { useRouter } from 'vue-router'
 
+import { useConfigStore } from '../stores/configStore'
 import { weatherData } from '../data/weatherData'
 
 import BaseDashboardCard
@@ -25,14 +26,14 @@ import WeatherList
 import WeatherStatusBar
     from '../components/exercise/WeatherStatusBar.vue'
 
-// ============================================================
-// Router
-// ============================================================
+import UnitToggler
+    from '../components/exercise/UnitToggler.vue'
 
 const router = useRouter()
+const configStore = useConfigStore()
 
 // ============================================================
-// 날씨 데이터
+// 1. 날씨 데이터
 // ============================================================
 
 const weatherList = ref(
@@ -42,7 +43,7 @@ const weatherList = ref(
 )
 
 // ============================================================
-// 상태 관리
+// 2. 상태 관리
 // ============================================================
 
 const searchQuery = ref('')
@@ -51,14 +52,13 @@ const sortOption = ref('default')
 const selectedCityId = ref(null)
 const favoriteIds = ref([])
 const showFavoritesOnly = ref(false)
-const temperatureUnit = ref('C')
 
 const selectedCityInfo = ref(
     '원하는 도시 카드를 선택해 보세요.',
 )
 
 // ============================================================
-// 검색 + 필터
+// 3. 필터링
 // ============================================================
 
 const filteredWeatherList = computed(() => {
@@ -69,9 +69,7 @@ const filteredWeatherList = computed(() => {
         (item) => {
             const matchesSearch =
                 keyword === '' ||
-                item.name.includes(
-                    keyword,
-                )
+                item.name.includes(keyword)
 
             const matchesStatus =
                 selectedStatus.value ===
@@ -95,7 +93,7 @@ const filteredWeatherList = computed(() => {
 })
 
 // ============================================================
-// 정렬
+// 4. 정렬
 // ============================================================
 
 const sortedWeatherList = computed(() => {
@@ -131,75 +129,26 @@ const sortedWeatherList = computed(() => {
 })
 
 // ============================================================
-// 기온
+// 5. 평균 기온
 // ============================================================
-
-const convertTemperature = (temp) => {
-    if (
-        temperatureUnit.value === 'F'
-    ) {
-        return (
-            (temp * 9) / 5 +
-            32
-        ).toFixed(1)
-    }
-
-    return temp
-}
-
-const temperatureSymbol =
-    computed(() =>
-        temperatureUnit.value === 'C'
-            ? '°C'
-            : '°F',
-    )
-
-const changeTemperatureUnit = (
-    unit,
-) => {
-    temperatureUnit.value = unit
-
-    selectedCityInfo.value =
-        unit === 'C'
-            ? '기온 단위를 섭씨(°C)로 변경했습니다.'
-            : '기온 단위를 화씨(°F)로 변경했습니다.'
-}
-
-// ============================================================
-// 통계
-// ============================================================
-
-const averageTempCelsius =
-    computed(() => {
-        const total =
-            weatherList.value.reduce(
-                (sum, item) =>
-                    sum + item.temp,
-                0,
-            )
-
-        return (
-            total /
-            weatherList.value.length
-        )
-    })
 
 const averageTemp = computed(() => {
-    if (
-        temperatureUnit.value === 'F'
-    ) {
-        return (
-            (averageTempCelsius.value *
-                9) /
-            5 +
-            32
-        ).toFixed(1)
-    }
+    const total =
+        weatherList.value.reduce(
+            (sum, item) =>
+                sum + item.temp,
+            0,
+        )
 
-    return averageTempCelsius.value.toFixed(
-        1,
+    return (
+        total /
+        weatherList.value.length
     )
 })
+
+// ============================================================
+// 6. 평균 습도
+// ============================================================
 
 const averageHumidity =
     computed(() => {
@@ -217,77 +166,106 @@ const averageHumidity =
         )
     })
 
-const averageWind = computed(() => {
-    const total =
-        weatherList.value.reduce(
-            (sum, item) =>
-                sum + item.wind,
-            0,
+// ============================================================
+// 7. 평균 풍속
+// ============================================================
+
+const averageWind =
+    computed(() => {
+        const total =
+            weatherList.value.reduce(
+                (sum, item) =>
+                    sum + item.wind,
+                0,
+            )
+
+        return (
+            total /
+            weatherList.value.length
+        ).toFixed(1)
+    })
+
+// ============================================================
+// 8. 가장 더운 도시
+// ============================================================
+
+const hottestCity =
+    computed(() => {
+        return weatherList.value.reduce(
+            (max, item) =>
+                item.temp >
+                    max.temp
+                    ? item
+                    : max,
         )
+    })
 
-    return (
-        total /
-        weatherList.value.length
-    ).toFixed(1)
-})
+// ============================================================
+// 9. 가장 선선한 도시
+// ============================================================
 
-const hottestCity = computed(() =>
-    weatherList.value.reduce(
-        (max, item) =>
-            item.temp > max.temp
-                ? item
-                : max,
-    ),
-)
+const coolestCity =
+    computed(() => {
+        return weatherList.value.reduce(
+            (min, item) =>
+                item.temp <
+                    min.temp
+                    ? item
+                    : min,
+        )
+    })
 
-const coolestCity = computed(() =>
-    weatherList.value.reduce(
-        (min, item) =>
-            item.temp < min.temp
-                ? item
-                : min,
-    ),
-)
+// ============================================================
+// 10. 날씨 통계
+// ============================================================
 
 const weatherStatistics =
     computed(() => ({
         sunny:
             weatherList.value.filter(
                 (item) =>
-                    item.status === '맑음',
+                    item.status ===
+                    '맑음',
             ).length,
 
         rainy:
             weatherList.value.filter(
                 (item) =>
-                    item.status === '비',
+                    item.status ===
+                    '비',
             ).length,
 
         cloudy:
             weatherList.value.filter(
                 (item) =>
-                    item.status === '구름',
+                    item.status ===
+                    '구름',
             ).length,
     }))
 
 // ============================================================
-// 카드 선택
+// 11. 도시 선택
 // ============================================================
 
 const selectCity = (item) => {
-    selectedCityId.value = item.id
+    selectedCityId.value =
+        item.id
+
+    const displayTemp =
+        configStore.unit === 'fahrenheit'
+            ? Math.round(
+                (item.temp * 9) / 5 + 32,
+            )
+            : item.temp
 
     selectedCityInfo.value =
         `${item.name} 선택 · ` +
-        `${convertTemperature(item.temp)}${temperatureSymbol.value} · ` +
+        `${displayTemp}${configStore.unitSymbol} · ` +
         `${item.status} · 습도 ${item.humidity}%`
 }
 
 // ============================================================
-// Router 상세보기
-//
-// 기존 window.alert() 제거
-// Programmatic Navigation 적용
+// 12. 상세 페이지 이동
 // ============================================================
 
 const goToDetail = (id) => {
@@ -297,7 +275,7 @@ const goToDetail = (id) => {
 }
 
 // ============================================================
-// 즐겨찾기
+// 13. 즐겨찾기
 // ============================================================
 
 const toggleFavorite = (id) => {
@@ -306,8 +284,8 @@ const toggleFavorite = (id) => {
     ) {
         favoriteIds.value =
             favoriteIds.value.filter(
-                (item) =>
-                    item !== id,
+                (favoriteId) =>
+                    favoriteId !== id,
             )
 
         return
@@ -316,18 +294,27 @@ const toggleFavorite = (id) => {
     favoriteIds.value.push(id)
 }
 
+// ============================================================
+// 14. 즐겨찾기만 보기
+// ============================================================
+
 const toggleFavoritesOnly = () => {
     showFavoritesOnly.value =
         !showFavoritesOnly.value
 
-    selectedCityInfo.value =
+    if (
         showFavoritesOnly.value
-            ? `즐겨찾기한 ${favoriteIds.value.length}개 도시만 표시합니다.`
-            : '전체 도시를 표시합니다.'
+    ) {
+        selectedCityInfo.value =
+            `즐겨찾기한 ${favoriteIds.value.length}개 도시만 표시합니다.`
+    } else {
+        selectedCityInfo.value =
+            '전체 도시를 표시합니다.'
+    }
 }
 
 // ============================================================
-// 검색
+// 15. 검색
 // ============================================================
 
 const searchCity = () => {
@@ -366,7 +353,7 @@ const searchCity = () => {
 }
 
 // ============================================================
-// 초기화
+// 16. 초기화
 // ============================================================
 
 const resetFilter = () => {
@@ -381,64 +368,79 @@ const resetFilter = () => {
 }
 
 // ============================================================
-// 아이콘
+// 17. 아이콘
 // ============================================================
 
 const getWeatherIcon = (
     status,
 ) => {
-    if (status === '맑음')
+    if (status === '맑음') {
         return '☀️'
+    }
 
-    if (status === '비')
+    if (status === '비') {
         return '🌧️'
+    }
 
-    if (status === '구름')
+    if (status === '구름') {
         return '☁️'
+    }
 
     return '🌤️'
 }
 
-const getWeatherDescription = (
-    item,
-) => {
-    if (item.temp >= 28) {
-        return '외출 시 더위에 주의하세요.'
-    }
+// ============================================================
+// 18. 설명
+// ============================================================
 
-    if (item.status === '비') {
-        return '우산을 준비하는 것이 좋습니다.'
-    }
+const getWeatherDescription =
+    (item) => {
+        if (item.temp >= 28) {
+            return '외출 시 더위에 주의하세요.'
+        }
 
-    if (item.status === '구름') {
-        return '구름이 많은 날씨입니다.'
-    }
+        if (item.status === '비') {
+            return '우산을 준비하는 것이 좋습니다.'
+        }
 
-    if (item.temp < 25) {
-        return '선선하고 활동하기 좋은 날씨입니다.'
-    }
+        if (
+            item.status === '구름'
+        ) {
+            return '구름이 많은 날씨입니다.'
+        }
 
-    return '야외 활동하기 좋은 날씨입니다.'
-}
+        if (item.temp < 25) {
+            return '선선하고 활동하기 좋은 날씨입니다.'
+        }
+
+        return '야외 활동하기 좋은 날씨입니다.'
+    }
 
 // ============================================================
-// watch
+// 19. watch
 // ============================================================
 
 watch(
     selectedCityInfo,
     (newValue, oldValue) => {
         console.log(
-            '[watch 감지]',
+            '[watch 감지] 상태 바 문구가 업데이트되었습니다.',
+        )
+
+        console.log(
+            '이전 상태:',
             oldValue,
-            '→',
+        )
+
+        console.log(
+            '현재 상태:',
             newValue,
         )
     },
 )
 
 // ============================================================
-// watchEffect
+// 20. watchEffect
 // ============================================================
 
 watchEffect(() => {
@@ -448,7 +450,7 @@ watchEffect(() => {
     const matchedCities =
         weatherList.value.filter(
             (item) =>
-                !keyword ||
+                keyword === '' ||
                 item.name.includes(
                     keyword,
                 ),
@@ -464,7 +466,12 @@ watchEffect(() => {
 <template>
     <div class="weather-page">
         <main class="dashboard">
+
+            <!-- ==================================================
+            HEADER
+            =================================================== -->
             <header class="dashboard-header">
+
                 <div>
                     <p class="eyebrow">
                         WEATHER DASHBOARD
@@ -481,37 +488,9 @@ watchEffect(() => {
                 </div>
 
                 <div class="header-actions">
-                    <div class="unit-toggle">
-                        <span>
-                            기온 단위
-                        </span>
 
-                        <div>
-                            <button :class="{
-                                active:
-                                    temperatureUnit ===
-                                    'C',
-                            }" @click="
-                                changeTemperatureUnit(
-                                    'C'
-                                )
-                                ">
-                                °C
-                            </button>
-
-                            <button :class="{
-                                active:
-                                    temperatureUnit ===
-                                    'F',
-                            }" @click="
-                                changeTemperatureUnit(
-                                    'F'
-                                )
-                                ">
-                                °F
-                            </button>
-                        </div>
-                    </div>
+                    <!-- 이전 위치 -->
+                    <UnitToggler />
 
                     <div class="header-stats">
                         <div>
@@ -520,9 +499,7 @@ watchEffect(() => {
                             </span>
 
                             <strong>
-                                {{
-                                    weatherList.length
-                                }}
+                                {{ weatherList.length }}
                             </strong>
                         </div>
 
@@ -534,104 +511,76 @@ watchEffect(() => {
                             </span>
 
                             <strong>
-                                {{
-                                    favoriteIds.length
-                                }}
+                                {{ favoriteIds.length }}
                             </strong>
                         </div>
                     </div>
+
                 </div>
             </header>
 
+            <!-- ==================================================
+            TOP
+            =================================================== -->
             <section class="top-grid">
+
                 <BaseDashboardCard>
-                    <SearchBar :search-query="searchQuery
-                        " :selected-status="selectedStatus
-                            " :sort-option="sortOption
-                                " :show-favorites-only="showFavoritesOnly
-                                    " :result-count="sortedWeatherList.length
-                                        " @update:search-query="
-                                            searchQuery = $event
-                                            " @update:selected-status="
-                                                selectedStatus =
-                                                $event
-                                                " @update:sort-option="
-                                                    sortOption = $event
-                                                    " @search="searchCity" @reset="resetFilter" @toggle-favorites="
-                                                        toggleFavoritesOnly
-                                                    " />
+                    <SearchBar :search-query="searchQuery" :selected-status="selectedStatus" :sort-option="sortOption"
+                        :show-favorites-only="showFavoritesOnly" :result-count="sortedWeatherList.length"
+                        @update:search-query="
+                            searchQuery = $event
+                            " @update:selected-status="
+                                selectedStatus = $event
+                                " @update:sort-option="
+                                    sortOption = $event
+                                    " @search="searchCity" @reset="resetFilter" @toggle-favorites="
+                                        toggleFavoritesOnly
+                                    " />
                 </BaseDashboardCard>
 
                 <BaseDashboardCard>
-                    <WeatherSummary :city-count="weatherList.length
-                        " :average-temp="averageTemp
-                            " :average-humidity="averageHumidity
-                                " :average-wind="averageWind
-                                    " :hottest-city="hottestCity
-                                        " :coolest-city="coolestCity
-                                            " :weather-statistics="weatherStatistics
-                                                " :temperature-symbol="temperatureSymbol
-                                                    " :convert-temperature="convertTemperature
-                                                        " />
+                    <WeatherSummary :city-count="weatherList.length" :average-temp="averageTemp"
+                        :average-humidity="averageHumidity" :average-wind="averageWind" :hottest-city="hottestCity"
+                        :coolest-city="coolestCity" :weather-statistics="weatherStatistics" />
                 </BaseDashboardCard>
+
             </section>
 
+            <!-- ==================================================
+            WEATHER LIST
+            =================================================== -->
+
             <BaseDashboardCard>
-                <WeatherList :weather-list="sortedWeatherList
-                    " :selected-city-id="selectedCityId
-                        " :favorite-ids="favoriteIds
-                            " :temperature-symbol="temperatureSymbol
-                                " :show-favorites-only="showFavoritesOnly
-                                    " :search-query="searchQuery
-                                        " :convert-temperature="convertTemperature
-                                            " :get-weather-icon="getWeatherIcon
-                                                " :get-weather-description="getWeatherDescription
-                                                    " @select-card="
-                                                    selectCity
-                                                " @toggle-favorite="
-                                                toggleFavorite
-                                            " @click-detail="
-                                            goToDetail
-                                        " @reset="
-                                        resetFilter
-                                    " @toggle-favorites="
-                                    toggleFavoritesOnly
-                                " />
+                <WeatherList :weather-list="sortedWeatherList" :selected-city-id="selectedCityId"
+                    :favorite-ids="favoriteIds" :show-favorites-only="showFavoritesOnly" :search-query="searchQuery"
+                    :get-weather-icon="getWeatherIcon" :get-weather-description="getWeatherDescription"
+                    @select-card="selectCity" @toggle-favorite="toggleFavorite" @click-detail="goToDetail"
+                    @reset="resetFilter" @toggle-favorites="
+                        toggleFavoritesOnly
+                    " />
             </BaseDashboardCard>
 
-            <WeatherStatusBar :selected-city-info="selectedCityInfo
-                " :city-count="weatherList.length
-                    " :favorite-count="favoriteIds.length
-                        " :temperature-symbol="temperatureSymbol
-                            " />
+            <!-- ==================================================
+            STATUS BAR
+            =================================================== -->
+
+            <WeatherStatusBar :selected-city-info="selectedCityInfo" :city-count="weatherList.length"
+                :favorite-count="favoriteIds.length" :temperature-symbol="configStore.unitSymbol" />
+
         </main>
     </div>
 </template>
 
 <style scoped>
-:global(html),
-:global(body),
-:global(#app) {
-    width: 100%;
-
-    margin: 0;
-    padding: 0;
-}
-
-:global(body) {
-    min-width: 320px;
-    min-height: 100vh;
-
-    background: #f4f7fb;
-}
-
-:global(*) {
-    box-sizing: border-box;
-}
+/* ============================================================
+PAGE
+============================================================ */
 
 .weather-page {
     width: 100%;
-    min-height: calc(100vh - 64px);
+
+    min-height:
+        calc(100vh - 82px);
 
     padding: 42px;
 
@@ -643,26 +592,35 @@ watchEffect(() => {
             rgba(102, 217, 232, 0.12),
             transparent 30%),
         #f4f7fb;
-
-    font-family:
-        Pretendard,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
 }
 
+/* ============================================================
+핵심
+
+화면 전체를 충분히 사용하면서
+가운데 정렬
+============================================================ */
+
 .dashboard {
-    width: min(1680px,
+    width:
+        min(1680px,
             calc(100vw - 84px));
 
     margin: 0 auto;
 }
 
+/* ============================================================
+HEADER
+============================================================ */
+
 .dashboard-header {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+
+    align-items:
+        flex-end;
+
+    justify-content:
+        space-between;
 
     gap: 30px;
 
@@ -676,6 +634,7 @@ watchEffect(() => {
 
     font-size: 12px;
     font-weight: 800;
+
     letter-spacing: 2.5px;
 }
 
@@ -686,6 +645,10 @@ watchEffect(() => {
 
     font-size: 40px;
     font-weight: 850;
+
+    letter-spacing: -1.7px;
+
+    line-height: 1.2;
 }
 
 .dashboard-header h1 span {
@@ -700,78 +663,56 @@ watchEffect(() => {
     font-size: 14px;
 }
 
+/* ============================================================
+HEADER ACTIONS
+============================================================ */
+
 .header-actions {
     display: flex;
+
     align-items: center;
 
     gap: 12px;
+
+    flex-shrink: 0;
 }
 
-.unit-toggle {
-    display: flex;
-    align-items: center;
-
-    gap: 10px;
-
-    padding: 12px 14px;
-
-    background: white;
-
-    border: 1px solid #e1e7ef;
-    border-radius: 16px;
-}
-
-.unit-toggle>span {
-    color: #8e98a9;
-
-    font-size: 11px;
-}
-
-.unit-toggle>div {
-    display: flex;
-
-    padding: 3px;
-
-    background: #eef2f7;
-
-    border-radius: 9px;
-}
-
-.unit-toggle button {
-    min-width: 42px;
-    height: 30px;
-
-    background: transparent;
-
-    color: #8490a2;
-
-    border: 0;
-    border-radius: 7px;
-
-    cursor: pointer;
-}
-
-.unit-toggle button.active {
-    background: #5271df;
-    color: white;
-}
+/* ============================================================
+HEADER STATS
+============================================================ */
 
 .header-stats {
     display: flex;
+
     align-items: center;
 
     gap: 22px;
 
+    flex-shrink: 0;
+
     padding: 15px 23px;
 
-    background: white;
+    background:
+        rgba(255,
+            255,
+            255,
+            0.9);
 
-    border: 1px solid #e1e7ef;
+    border:
+        1px solid #e1e7ef;
+
     border-radius: 16px;
+
+    box-shadow:
+        0 10px 30px rgba(43,
+            58,
+            82,
+            0.06);
 }
 
 .header-stats>div:not(.divider) {
     display: flex;
+
     align-items: center;
 
     gap: 10px;
@@ -789,18 +730,23 @@ watchEffect(() => {
     font-size: 23px;
 }
 
-.divider {
+.header-stats .divider {
     width: 1px;
     height: 30px;
 
     background: #e1e6ed;
 }
 
+/* ============================================================
+TOP GRID
+============================================================ */
+
 .top-grid {
     display: grid;
 
     grid-template-columns:
-        repeat(2, minmax(0, 1fr));
+        repeat(2,
+            minmax(0, 1fr));
 
     align-items: stretch;
 
@@ -808,6 +754,10 @@ watchEffect(() => {
 
     margin-bottom: 20px;
 }
+
+/* ============================================================
+RESPONSIVE
+============================================================ */
 
 @media (max-width: 1050px) {
     .weather-page {
@@ -819,24 +769,42 @@ watchEffect(() => {
     }
 
     .top-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns:
+            1fr;
     }
 }
 
 @media (max-width: 680px) {
     .weather-page {
-        padding: 20px 12px 40px;
+        padding:
+            20px 12px 40px;
     }
 
     .dashboard-header {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction:
+            column;
+
+        align-items:
+            flex-start;
+    }
+
+    .dashboard-header h1 {
+        font-size: 31px;
     }
 
     .header-actions {
         width: 100%;
 
-        flex-wrap: wrap;
+        flex-direction:
+            column;
+
+        align-items:
+            stretch;
+    }
+
+    .header-stats {
+        justify-content:
+            space-between;
     }
 }
 </style>

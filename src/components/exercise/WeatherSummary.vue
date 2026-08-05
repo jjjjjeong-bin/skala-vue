@@ -1,15 +1,67 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+import { useConfigStore } from '../../stores/configStore'
+
+const props = defineProps({
     cityCount: Number,
-    averageTemp: String,
+
+    averageTemp: Number,
+
     averageHumidity: Number,
+
     averageWind: String,
+
     hottestCity: Object,
+
     coolestCity: Object,
+
     weatherStatistics: Object,
-    temperatureSymbol: String,
-    convertTemperature: Function,
 })
+
+const configStore = useConfigStore()
+
+// ============================================================
+// 온도 변환
+// ============================================================
+
+const convertTemperature = (
+    temp,
+) => {
+    if (
+        configStore.unit ===
+        'fahrenheit'
+    ) {
+        return Math.round(
+            (temp * 9) / 5 + 32,
+        )
+    }
+
+    return temp
+}
+
+// ============================================================
+// 평균 기온 표시
+// ============================================================
+
+const displayAverageTemp =
+    computed(() => {
+        if (
+            configStore.unit ===
+            'fahrenheit'
+        ) {
+            return (
+                (props.averageTemp *
+                    9) /
+                5 +
+                32
+            ).toFixed(1)
+        }
+
+        return Number(
+            props.averageTemp,
+        ).toFixed(1)
+    })
 </script>
 
 <template>
@@ -20,39 +72,51 @@ defineProps({
             </span>
 
             <div>
-                <h2>오늘의 날씨 요약</h2>
+                <h2>
+                    오늘의 날씨 요약
+                </h2>
 
                 <p>
-                    등록된 {{ cityCount }}개 도시의 데이터를 기준으로 계산합니다.
+                    등록된
+                    {{ cityCount }}개 도시의 데이터를 기준으로 계산합니다.
                 </p>
             </div>
         </div>
 
         <div class="summary-grid">
+            <!-- 평균 기온 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     🌡️
                 </span>
 
                 <div>
-                    <p>평균 기온</p>
+                    <p>
+                        평균 기온
+                    </p>
 
                     <strong>
-                        {{ averageTemp }}
+                        {{ displayAverageTemp }}
+
                         <small>
-                            {{ temperatureSymbol }}
+                            {{
+                                configStore.unitSymbol
+                            }}
                         </small>
                     </strong>
                 </div>
             </div>
 
+            <!-- 가장 더운 지역 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     🔥
                 </span>
 
                 <div>
-                    <p>가장 더운 지역</p>
+                    <p>
+                        가장 더운 지역
+                    </p>
 
                     <strong>
                         {{ hottestCity.name }}
@@ -64,18 +128,23 @@ defineProps({
                                 hottestCity.temp
                             )
                         }}
-                        {{ temperatureSymbol }}
+                        {{
+                            configStore.unitSymbol
+                        }}
                     </small>
                 </div>
             </div>
 
+            <!-- 가장 선선한 지역 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     ❄️
                 </span>
 
                 <div>
-                    <p>가장 선선한 지역</p>
+                    <p>
+                        가장 선선한 지역
+                    </p>
 
                     <strong>
                         {{ coolestCity.name }}
@@ -87,11 +156,14 @@ defineProps({
                                 coolestCity.temp
                             )
                         }}
-                        {{ temperatureSymbol }}
+                        {{
+                            configStore.unitSymbol
+                        }}
                     </small>
                 </div>
             </div>
 
+            <!-- 평균 습도 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     💧
@@ -106,48 +178,66 @@ defineProps({
                 </div>
             </div>
 
+            <!-- 평균 풍속 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     💨
                 </span>
 
                 <div>
-                    <p>평균 풍속</p>
+                    <p>
+                        평균 풍속
+                    </p>
 
                     <strong>
                         {{ averageWind }}
-                        <small>m/s</small>
+
+                        <small>
+                            m/s
+                        </small>
                     </strong>
                 </div>
             </div>
 
+            <!-- 날씨 분포 -->
             <div class="summary-card">
                 <span class="summary-icon">
                     📊
                 </span>
 
                 <div>
-                    <p>날씨 분포</p>
+                    <p>
+                        날씨 분포
+                    </p>
 
                     <div class="statistics">
                         <span>
                             ☀️ 맑음
+
                             <b>
-                                {{ weatherStatistics.sunny }}
+                                {{
+                                    weatherStatistics.sunny
+                                }}
                             </b>
                         </span>
 
                         <span>
                             🌧️ 비
+
                             <b>
-                                {{ weatherStatistics.rainy }}
+                                {{
+                                    weatherStatistics.rainy
+                                }}
                             </b>
                         </span>
 
                         <span>
                             ☁️ 구름
+
                             <b>
-                                {{ weatherStatistics.cloudy }}
+                                {{
+                                    weatherStatistics.cloudy
+                                }}
                             </b>
                         </span>
                     </div>
@@ -168,6 +258,7 @@ defineProps({
 
 .section-title {
     display: flex;
+
     gap: 12px;
 }
 
@@ -208,7 +299,8 @@ defineProps({
     display: grid;
 
     grid-template-columns:
-        repeat(3, minmax(0, 1fr));
+        repeat(3,
+            minmax(0, 1fr));
 
     gap: 11px;
 
@@ -225,7 +317,9 @@ defineProps({
 
     background: #f8fafd;
 
-    border: 1px solid #e8edf3;
+    border:
+        1px solid #e8edf3;
+
     border-radius: 13px;
 }
 
@@ -292,7 +386,8 @@ defineProps({
 
 @media (max-width: 680px) {
     .summary-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns:
+            1fr;
     }
 }
 </style>

@@ -1,22 +1,32 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import {
+  RouterLink,
+  RouterView,
+} from 'vue-router'
 </script>
 
 <template>
   <div class="app">
     <!-- ==================================================
-    HEADER
-    =================================================== -->
+        HEADER
+        =================================================== -->
     <header class="app-header">
       <div class="app-header-inner">
+
         <!-- 로고 -->
         <RouterLink to="/weather" class="brand">
-          <span class="brand-icon">☀️</span>
-          <span class="brand-text">Weather</span>
+          <span class="brand-icon">
+            ☀️
+          </span>
+
+          <span class="brand-text">
+            Weather
+          </span>
         </RouterLink>
 
         <!-- 네비게이션 -->
         <nav class="navigation">
+
           <RouterLink to="/weather" class="nav-link">
             날씨 대시보드
           </RouterLink>
@@ -24,13 +34,14 @@ import { RouterLink, RouterView } from 'vue-router'
           <RouterLink to="/weather/about" class="nav-link">
             서비스 소개
           </RouterLink>
+
         </nav>
       </div>
     </header>
 
     <!-- ==================================================
-    ROUTER VIEW
-    =================================================== -->
+        ROUTER VIEW
+        =================================================== -->
     <main class="app-content">
       <RouterView />
     </main>
@@ -39,7 +50,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
 <style scoped>
 /* ============================================================
-GLOBAL
+GLOBAL RESET
 ============================================================ */
 
 :global(html) {
@@ -52,8 +63,10 @@ GLOBAL
   width: 100%;
   min-width: 320px;
   min-height: 100vh;
+
   margin: 0;
   padding: 0;
+
   background: #f4f7fb;
 }
 
@@ -61,9 +74,15 @@ GLOBAL
   width: 100%;
   max-width: none !important;
   min-height: 100vh;
+
   margin: 0 !important;
   padding: 0 !important;
+
   text-align: left !important;
+}
+
+:global(*) {
+  box-sizing: border-box;
 }
 
 /* ============================================================
@@ -74,14 +93,7 @@ APP
   width: 100%;
   min-height: 100vh;
 
-  background:
-    radial-gradient(circle at 5% 0%,
-      rgba(92, 124, 250, 0.12),
-      transparent 30%),
-    radial-gradient(circle at 100% 0%,
-      rgba(102, 217, 232, 0.12),
-      transparent 30%),
-    #f4f7fb;
+  background: #f4f7fb;
 
   color: #202b3d;
 
@@ -100,16 +112,26 @@ HEADER
 .app-header {
   width: 100%;
 
-  background: rgba(255, 255, 255, 0.96);
+  background:
+    rgba(255, 255, 255, 0.96);
 
-  border-bottom: 1px solid #e3e8ef;
+  border-bottom:
+    1px solid #e3e8ef;
 
   box-shadow:
     0 4px 18px rgba(40, 55, 80, 0.035);
 }
 
+/* ============================================================
+중요
+상단도 대시보드와 동일한 최대 폭 사용
+============================================================ */
+
 .app-header-inner {
-  width: min(1680px, calc(100vw - 84px));
+  width:
+    min(1680px,
+      calc(100vw - 84px));
+
   min-height: 82px;
 
   margin: 0 auto;
@@ -143,6 +165,7 @@ BRAND
 .brand-text {
   font-size: 22px;
   font-weight: 850;
+
   letter-spacing: -0.6px;
 }
 
@@ -168,6 +191,7 @@ NAVIGATION
 
   color: #8490a2;
 
+  border: 2px solid transparent;
   border-radius: 12px;
 
   text-decoration: none;
@@ -185,7 +209,10 @@ NAVIGATION
 
 .nav-link.router-link-active {
   color: #5271df;
+
   background: #edf2ff;
+
+  border-color: #5271df;
 }
 
 /* ============================================================
@@ -194,6 +221,7 @@ CONTENT
 
 .app-content {
   width: 100%;
+  min-width: 0;
 }
 
 /* ============================================================
@@ -202,13 +230,16 @@ RESPONSIVE
 
 @media (max-width: 1050px) {
   .app-header-inner {
-    width: calc(100% - 56px);
+    width:
+      calc(100vw - 56px);
   }
 }
 
 @media (max-width: 680px) {
   .app-header-inner {
-    width: calc(100% - 24px);
+    width:
+      calc(100vw - 24px);
+
     min-height: 70px;
   }
 
@@ -222,7 +253,9 @@ RESPONSIVE
 
   .nav-link {
     min-height: 40px;
+
     padding: 0 11px;
+
     font-size: 11px;
   }
 }

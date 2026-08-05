@@ -1,5 +1,9 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+import { useConfigStore } from '../../stores/configStore'
+
+const props = defineProps({
     item: {
         type: Object,
         required: true,
@@ -13,16 +17,6 @@ defineProps({
     favorite: {
         type: Boolean,
         default: false,
-    },
-
-    temperatureSymbol: {
-        type: String,
-        required: true,
-    },
-
-    convertedTemp: {
-        type: [String, Number],
-        required: true,
     },
 
     weatherIcon: {
@@ -41,10 +35,43 @@ const emit = defineEmits([
     'toggle-favorite',
     'click-detail',
 ])
+
+// ============================================================
+// Pinia Store
+// ============================================================
+
+const configStore = useConfigStore()
+
+// ============================================================
+// 표시 기온
+//
+// 원본 데이터는 항상 섭씨로 유지
+// Store가 fahrenheit이면 화면에 표시할 때만 화씨 변환
+// ============================================================
+
+const displayTemp = computed(() => {
+    const rawTemp = props.item.temp
+
+    if (
+        configStore.unit ===
+        'fahrenheit'
+    ) {
+        return Math.round(
+            (rawTemp * 9) / 5 + 32,
+        )
+    }
+
+    return rawTemp
+})
 </script>
 
 <template>
-    <article class="weather-card" :class="{ selected }" @click="emit('select-card', item)">
+    <article class="weather-card" :class="{ selected }" @click="
+        emit(
+            'select-card',
+            item
+        )
+        ">
         <span v-if="selected" class="selected-badge">
             ✓ 선택됨
         </span>
@@ -66,23 +93,32 @@ const emit = defineEmits([
                 </div>
             </div>
 
-            <button class="favorite-button" :class="{ active: favorite }" @click.stop="
+            <button class="favorite-button" :class="{
+                active: favorite,
+            }" @click.stop="
                 emit(
                     'toggle-favorite',
                     item.id
                 )
                 ">
-                {{ favorite ? '★' : '☆' }}
+                {{
+                    favorite
+                        ? '★'
+                        : '☆'
+                }}
             </button>
         </div>
 
+        <!-- ==================================================
+        Pinia 단위 적용
+        =================================================== -->
         <div class="temperature">
             <strong>
-                {{ convertedTemp }}
+                {{ displayTemp }}
             </strong>
 
             <span>
-                {{ temperatureSymbol }}
+                {{ configStore.unitSymbol }}
             </span>
         </div>
 
@@ -110,7 +146,9 @@ const emit = defineEmits([
 
         <div class="details">
             <div>
-                <span>💧 습도</span>
+                <span>
+                    💧 습도
+                </span>
 
                 <strong>
                     {{ item.humidity }}%
@@ -118,7 +156,9 @@ const emit = defineEmits([
             </div>
 
             <div>
-                <span>💨 풍속</span>
+                <span>
+                    💨 풍속
+                </span>
 
                 <strong>
                     {{ item.wind }} m/s
@@ -133,6 +173,7 @@ const emit = defineEmits([
             )
             ">
             상세 날씨 보기
+
             <span>→</span>
         </button>
     </article>
@@ -151,7 +192,9 @@ const emit = defineEmits([
             #ffffff,
             #fafcff);
 
-    border: 1px solid #e0e6ed;
+    border:
+        1px solid #e0e6ed;
+
     border-radius: 16px;
 
     overflow: hidden;
@@ -162,14 +205,16 @@ const emit = defineEmits([
 }
 
 .weather-card:hover {
-    transform: translateY(-4px);
+    transform:
+        translateY(-4px);
 
     box-shadow:
         0 14px 30px rgba(43, 60, 84, 0.1);
 }
 
 .weather-card.selected {
-    border: 2px solid #5b78e1;
+    border:
+        2px solid #5b78e1;
 }
 
 .selected-badge {
@@ -183,7 +228,8 @@ const emit = defineEmits([
     background: #5271df;
     color: white;
 
-    border-radius: 0 14px 0 9px;
+    border-radius:
+        0 14px 0 9px;
 
     font-size: 8px;
 }
